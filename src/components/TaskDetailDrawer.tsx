@@ -1,5 +1,4 @@
-import React, { useMemo } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   X,
   Calendar,
@@ -11,7 +10,8 @@ import {
   Tag,
   Coffee,
 } from 'lucide-react';
-import { useTaskContext } from '../context/TaskContext';
+import { useTaskData } from '../context/TaskDataContext';
+import { useTaskUi } from '../context/TaskUiContext';
 import { TASK_STATUS_CONFIG, PROGRESS_TYPE_CONFIG } from '../types';
 import { getWeekdayChinese, diffInDays, getTodayString, formatHours } from '../utils/date';
 import {
@@ -22,20 +22,39 @@ import {
 
 export const TaskDetailDrawer: React.FC = () => {
   const {
-    taskDetailTaskId,
-    closeTaskDetail,
     tasks,
     getLogsForTask,
     getTaskTotalHours,
+  } = useTaskData();
+  const {
+    taskDetailTaskId,
+    closeTaskDetail,
     openCheckInModal,
     openTaskModal,
-  } = useTaskContext();
+  } = useTaskUi();
 
   const todayStr = getTodayString();
 
+  const [renderedTaskId, setRenderedTaskId] = useState<string | null>(taskDetailTaskId);
+  const isClosing = !taskDetailTaskId && Boolean(renderedTaskId);
+
+  useEffect(() => {
+    if (taskDetailTaskId) {
+      setRenderedTaskId(taskDetailTaskId);
+      return;
+    }
+    if (!renderedTaskId) return;
+    const timer = window.setTimeout(() => {
+      setRenderedTaskId(null);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [taskDetailTaskId, renderedTaskId]);
+
+  const effectiveTaskId = taskDetailTaskId ?? renderedTaskId;
+
   const task = useMemo(
-    () => (taskDetailTaskId ? tasks.find((t) => t.id === taskDetailTaskId) ?? null : null),
-    [tasks, taskDetailTaskId]
+    () => (effectiveTaskId ? tasks.find((t) => t.id === effectiveTaskId) ?? null : null),
+    [tasks, effectiveTaskId]
   );
 
   // Sorted descending (newest first = at top), oldest at bottom
@@ -66,32 +85,24 @@ export const TaskDetailDrawer: React.FC = () => {
   );
 
   const statusConfig = task ? TASK_STATUS_CONFIG[task.status] : null;
-  const isOpen = !!task;
+  if (!task) return null;
 
   return (
-    <AnimatePresence>
-      {isOpen && task && (
-        <>
-          {/* Backdrop — semi-transparent, clicking closes the drawer */}
-          <motion.div
-            key="backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="absolute inset-0 z-40 bg-black/30 backdrop-blur-[1px]"
-            onClick={closeTaskDetail}
-          />
+    <>
+      {/* Backdrop — semi-transparent, clicking closes the drawer */}
+      <div
+        className={`absolute inset-0 z-40 bg-black/30 backdrop-blur-[1px] ${
+          isClosing ? 'guild-anim-backdrop-out' : 'guild-anim-backdrop'
+        }`}
+        onClick={closeTaskDetail}
+      />
 
-          {/* Right-side Drawer (scoped inside main view area) */}
-          <motion.aside
-            key="drawer"
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-            className="absolute right-0 top-0 h-full w-[420px] max-w-[92%] z-50 select-text guild-modal-shell border-l border-amber-800/30 dark:border-amber-700/40 shadow-2xl flex flex-col overflow-x-hidden"
-          >
+      {/* Right-side Drawer (scoped inside main view area) */}
+      <aside
+        className={`absolute right-0 top-0 h-full w-[420px] max-w-[92%] z-50 select-text guild-modal-shell border-l border-amber-800/30 dark:border-amber-700/40 shadow-2xl flex flex-col overflow-x-hidden ${
+          isClosing ? 'guild-anim-drawer-out' : 'guild-anim-drawer-in'
+        }`}
+      >
             {/* ── Header ── */}
             <div className="px-5 pt-5 pb-4 border-b border-amber-800/20 dark:border-amber-700/30 guild-modal-header shrink-0 space-y-3">
               {/* Title row */}
@@ -493,9 +504,7 @@ export const TaskDetailDrawer: React.FC = () => {
                 </div>
               )}
             </div>
-          </motion.aside>
-        </>
-      )}
-    </AnimatePresence>
+      </aside>
+    </>
   );
 };

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TaskItem, DailyLog } from '../types';
-import { buildSyncPayload, DriveSyncPayload } from '../services/githubGist';
+import { buildSyncPayload } from '../services/sync/payload';
+import type { DriveSyncPayload } from '../services/sync/types';
 import {
   DirHandle,
   LOCAL_DATA_FILENAME,
@@ -56,8 +57,11 @@ interface UseLocalSyncParams {
   showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
-const ENABLED_KEY = 'media_tracker_local_sync_enabled';
-const LAST_WRITE_KEY = 'media_tracker_local_sync_last_write';
+import {
+  LOCAL_SYNC_ENABLED_KEY as ENABLED_KEY,
+  LOCAL_SYNC_LAST_WRITE_KEY as LAST_WRITE_KEY,
+} from '../constants/storageKeys';
+
 const WRITE_DEBOUNCE_MS = 800;
 
 const isPayloadValid = (p: any): p is DriveSyncPayload =>

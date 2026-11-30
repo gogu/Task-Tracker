@@ -1,4 +1,5 @@
-import { formatCompactJsonPayload, type DriveSyncPayload } from './githubGist';
+import { formatCompactJsonPayload } from './sync/payload';
+import type { DriveSyncPayload } from './sync/types';
 
 /**
  * Local folder access via the File System Access API (Chromium only).
@@ -54,9 +55,11 @@ export async function requestPermission(handle: DirHandle): Promise<PermissionRe
 
 /* ───────────── IndexedDB: persist the directory handle across reloads ───────────── */
 
-const DB_NAME = 'task-tracker-local-sync';
-const STORE = 'handles';
-const HANDLE_KEY = 'dir';
+import {
+  LOCAL_SYNC_IDB_NAME as DB_NAME,
+  LOCAL_SYNC_IDB_STORE as STORE,
+  LOCAL_SYNC_IDB_HANDLE_KEY as HANDLE_KEY,
+} from '../constants/storageKeys';
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

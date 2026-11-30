@@ -1,10 +1,9 @@
 import React, { useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { AlertTriangle, HelpCircle } from 'lucide-react';
-import { useTaskContext } from '../context/TaskContext';
+import { useFeedback } from '../context/FeedbackContext';
 
 export const ConfirmModal: React.FC = () => {
-  const { confirmDialogState } = useTaskContext();
+  const { confirmDialogState } = useFeedback();
 
   const isOpen = !!confirmDialogState?.isOpen;
   const onConfirm = confirmDialogState?.onConfirm;
@@ -53,18 +52,11 @@ export const ConfirmModal: React.FC = () => {
   const isDanger = variant === 'danger';
 
   return (
-    <AnimatePresence>
+    <div className="guild-modal-overlay guild-anim-backdrop z-60 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs">
       <div
-        className="guild-modal-overlay z-60 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs"
+        className="w-full max-w-md guild-modal-shell guild-anim-modal rounded-2xl shadow-2xl overflow-hidden overflow-x-hidden"
+        onClick={(e) => e.stopPropagation()}
       >
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 8 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 8 }}
-          transition={{ duration: 0.15 }}
-          className="w-full max-w-md guild-modal-shell rounded-2xl shadow-2xl overflow-hidden overflow-x-hidden"
-          onClick={(e) => e.stopPropagation()}
-        >
           <div className="p-6 space-y-4">
             <div className="flex items-start gap-3.5">
               <div
@@ -129,8 +121,7 @@ export const ConfirmModal: React.FC = () => {
               </button>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
-    </AnimatePresence>
   );
 };

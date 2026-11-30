@@ -4,10 +4,10 @@
 
 ```text
 Architecture Snapshot (TL;DR)
-- Runtime : 100% Client-side React 19 + TypeScript + Vite 8 + Tailwind CSS v4 (零后端)
-- State   : Single React Context (`src/context/TaskContext.tsx`) + `localStorage` 实时持久化
-- Sync    : GitHub Gist 按月分片双向合并 + 可选 PBKDF2/AES-256-GCM 端到端加密 | Chromium 本地目录实时镜像
-- PWA     : `public/manifest.webmanifest` + `vite.config.ts (base: './')` + iPadOS/桌面横竖屏自适应
+- Runtime : 100% Client-side React 19 + TypeScript + Vite 8 + Tailwind CSS v4 (零后端，纯 CSS 动效)
+- State   : 分层 React Context (Viewport/Feedback/TaskData/TaskUi/Sync) + O(1) 索引 + 空闲异步持久化
+- Sync    : GitHub Gist 按月分片三方合并（运行时按需懒加载引擎）+ 可选 PBKDF2/AES-256-GCM E2EE | 本地目录镜像
+- PWA     : `public/manifest.webmanifest` + `vite.config.ts (base: './', rolldown codeSplitting)` + iPadOS/手机自适应
 ```
 
 ---
@@ -46,48 +46,50 @@ Architecture Snapshot (TL;DR)
   - `starry_loft`：星夜手账阁楼 · **小桃**（透明立绘叠加模式 `sprite`）
   - `cyber_tavern`：霓虹星际酒馆 · **琳恩·V**（透明立绘叠加模式 `sprite`）
   - `sakura_shrine`：绯樱古籍茶屋 · **白川朔夜**（透明立绘叠加模式 `sprite`）
-- **5 种动态差分表情**：`normal` / `happy` / `cheer` / `thinking` / `sleepy`，随操作结果、时段与闲置状态自动切换；立绘资源通过 Cache API (`guild_npc_image_cache_v1`) + 预解码池缓存，避免切换闪烁。
-- **自定义外观与 AI 提示词工坊（`NpcConfigModal`）**：支持修改称呼/头衔、切换 `scene`/`sprite` 模式、外链 URL 或本地图片上传；内置浏览器端 `#00FF00` 绿幕泛洪抠图（4 边泛洪 + 封闭区域抠除 + 2-ring 边缘去溢色羽化）及可直接复制的立绘/背景 AI 生成 Prompt 模板。
+- **5 种动态差分表情**：`normal` / `happy` / `cheer` / `thinking` / `sleepy`，随操作结果、时段与闲置状态自动切换；立绘资源通过 Cache API (`guild_npc_image_cache_v1`) + **仅限当前激活角色**的内存预解码池缓存，切换预设时自动释放非活跃角色的 `Blob URL` 与解码位图，降低移动端内存占用。
+- **自定义外观与 AI 提示词工坊（`NpcConfigModal` + `chromaKey.ts`）**：支持修改称呼/头衔、切换 `scene`/`sprite` 模式、外链 URL 或本地图片上传；内置浏览器端 `#00FF00` 绿幕泛洪抠图（4 边泛洪 + 封闭区域抠除 + 2-ring 边缘去溢色羽化）及可直接复制的立绘/背景 AI 生成 Prompt 模板。
 - **接待台核心事务流**：今日/常规汇报、登记新委托、当前时段推荐卡片、盲盒抽坑（`random_pick`）、闲置委托巡检（≥3 天未打卡的 `in_progress` 任务）、好感度戳戳乐与随机闲聊。
 
 ### 2.2 委托账本（四状态看板）
-- **四状态页签**：`in_progress`（攻略中）/ `backlog`（待接取）/ `done`（已达成）/ `paused`（已冻结）。
-- **拖拽排序与跨状态流转**：同状态页签内支持拖拽卡片调整 `order`；将卡片直接拖拽至顶部状态页签可立即改变状态并自动维护 `startDate` / `completedDate`。
+- **四状态页签（`QuestLedgerOverlay`）**：`in_progress`（攻略中）/ `backlog`（待接取）/ `done`（已达成）/ `paused`（已冻结），按需懒加载。
+- **拖拽排序与跨状态流转**：同状态页签内支持拖拽卡片调整 `order`（移动端提供上/下移位按钮）；将卡片直接拖拽至顶部状态页签可立即改变状态并自动维护 `startDate` / `completedDate`。
 - **智能排序与全局过滤**：`in_progress` 默认结合 `computeTaskTimeSlotAffinity` 高亮当前时段常做委托；支持顶栏关键词搜索与标签筛选（全局联动委托账本、时序卷轴与公会卷宗）。
 
 ### 2.3 时序卷轴（微观甘特图）
-- **自适应无滚动窗口**：提供**周（10 天）**、**月（21 天）**、**全部（最多 35 天）**三种视野与前后翻页，全部列自适应容器宽度，无横向滚动条。
+- **自适应窗口**：提供**旬（桌面 10 天 / 小屏手机 7 天）**、**月（21 天）**、**全景（35 天）**三种视野与前后翻页，桌面端宽度自适应无滚动条，小屏 `<640px` 支持首列吸顶与横向滑动。
 - **双层连续渐变时间线**：底层为每日方格网格，上层将同一任务连续多日的打卡自动连接为平滑渐变条带与末端圆球（蓝 = 有实质推进 `progress`，琥珀 = 休息 `rest`，绿 = 通关/全量完成 `completed`）。
-- **两级拖拽与快捷补录**：按主标签（`tags[0]`）分组展示，支持**分组排序（`ganttGroupOrder`）**与**任务行跨状态全局排序（`reorderTasksGlobal`）**；悬停显示当日进度摘要、休息与截至当日累计时长；点击任意日期方格弹出 `QuickCheckInModal` 补录或编辑。
+- **两级拖拽与快捷补录**：复用上下文预索引日志构建累计时长与分段，按主标签（`tags[0]`）分组展示，支持**分组排序（`ganttGroupOrder`）**与**任务行跨状态全局排序（`reorderTasksGlobal`）**；悬停显示当日进度摘要、休息与截至当日累计时长；点击任意日期方格弹出 `QuickCheckInModal` 补录或编辑。
 
 ### 2.4 公会卷宗（多维统计分析）
 - **周期维度切换**：**日卷宗 / 周卷宗 / 月卷宗**，支持日期导航与点击直达任意日期。
 - **4 大 KPI 卡片**：周期累计投入（日视图含较前日差值，周/月含日均与活跃日均）、已达成委托时长占比条、头号主打委托集中度、有效推进次数与活跃天数。
-- **可视化图表与下钻**：按**任务 / 状态 / 主标签**切换的 SVG 环形占比图、周/月每日柱状堆叠图（点击柱条可下钻单日明细）、**24 小时工作 vs 休息时段分布柱状图**与 6 大时段汇总。
+- **可视化图表与下钻**：按**任务 / 状态 / 主标签**切换的 SVG 环形占比图、周/月每日柱状堆叠图（点击柱条可下钻单日明细）、**24 小时工作 vs 休息时段分布柱状图**与 6 大时段汇总；悬停交互状态局部隔离在图表子组件内部。
 
 ### 2.5 专注怀表（番茄钟）与事后休息
-- **交互式 SVG 怀表盘（`PocketWatchDialSvg`）**：支持鼠标/触控拖拽指针直接设定 1–60 分钟时长。
+- **交互式 SVG 怀表盘（`PocketWatchDialSvg`）**：支持鼠标/触控拖拽指针直接设定 1–60 分钟时长；控制状态与 1 秒滴答进度拆分为双 Context，避免无关面板每秒重渲染。
 - **三阶段番茄工作法**：支持专注（默认 25m）、短休（默认 5m）、长休（默认 15m）；可绑定特定委托，专注结束时自动写入一条带起止时间的 `WorkSession` 并累加每日番茄统计；结束时触发 Web Audio 合成提示音。
 - **桌面画中画置顶小窗（Document Picture-in-Picture）**：通过 `usePomodoroPip` + `PomodoroPipClock` 在 Chrome/Edge 桌面端弹出独立置顶极简表盘窗口（开始计时默认自动弹出，可随时开关），主标签切到后台也能实时盯表与查看完成状态。
 - **事后休息提醒**：当日非补标专注打卡超过 `0.3h` 且未手填休息分钟数时，自动引导至 `rest_prompt` / `rest_dial` / `rest_countdown`，结束后记录 `RestSession` 并关联至对应 `WorkSession`。
 
 ### 2.6 多端同步、安全备份与撤销重做
-- **GitHub Gist 云端智能同步（`githubGist.ts` + `DriveSyncModal`）**：
+- **GitHub Gist 云端智能同步（`src/services/sync/` + `useGistSync` + `DriveSyncModal`）**：
+  - **动态按需加载同步引擎**：加密（PBKDF2/AES-GCM）、三方合并与 Gist API 位于独立按需 chunk（`engine`），未开启云同步时不加载同步引擎代码。
   - **按月分片格式**：自动拆分为 `00-summary.md`、`meta.json`、`tasks.json` 与 `logs-YYYY-MM.json`（兼容旧版单文件 `media-tracker-data.json` 并平滑迁移）；`PATCH` 时仅上传有变化的片段。
   - **三方合并与冲突解决**：基于本地 `BaseSnapshot`、本地当前状态与云端状态执行字段级（Task）与分段级（`WorkSession`）三方合并；自动合并无冲突修改，遇真实冲突弹出四向决策框（智能合并 / 云端覆盖本地 / 本地覆盖云端 / 暂不处理）。
   - **可选端到端加密（E2EE）**：填写口令后使用 Web Crypto `PBKDF2-SHA256`（150,000 次迭代）派生密钥，各分片以 `AES-256-GCM` 密文上传。
   - **自动同步时机**：启动时检查、窗口聚焦/切回前台检查（15s 节流）、本地数据变更 3s 防抖同步。
 - **本地目录实时同步（`localFolder.ts` + `useLocalSync.ts` + `LocalSyncModal`）**：基于 Chromium File System Access API（目录句柄持久化于 IndexedDB），数据变化后 800ms 防抖或页面隐藏时即时写入 `media-tracker-data.json`；覆写冲突文件前自动生成 `media-tracker-data.bak.json`。
 - **PWA 离线可用与版本更新检测（`vite.config.ts` + `usePwaUpdate.ts`）**：生产构建自动生成 Service Worker 预缓存 App Shell 与静态资源，支持断网冷启动及新版本更新提醒。
-- **撤销 / 重做与备份**：内置 30 步历史快照栈（`Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z`，持久化于 `sessionStorage`）及手动 JSON 导出/导入。
+- **撤销 / 重做与备份**：内置 30 步历史快照栈（`Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z`，通过 `useTaskHistory` 在浏览器空闲时异步持久化至 `sessionStorage` 并在 `pagehide` 兜底刷盘），支持手动 JSON 导出/导入。
 
 ---
 
 ## 3. 技术栈与快速开始
 
 ### 技术栈
-- **核心框架**：React 19、TypeScript、Vite 8
-- **样式与动效**：Tailwind CSS v4（`@tailwindcss/vite`）、`lucide-react`、`motion`（`motion/react`）
+- **核心框架**：React 19、TypeScript、Vite 8（Rolldown 分包）
+- **样式与动效**：Tailwind CSS v4（`@tailwindcss/vite`）、`lucide-react`、纯 CSS GPU 过渡动画
+- **测试工具**：Vitest（`environment: 'node'`，覆盖核心领域逻辑、合并/加密与统计选择器）
 - **浏览器原生能力**：`localStorage` / `sessionStorage` / `IndexedDB` / `Cache Storage`、Web Crypto API、Web Audio API、Document Picture-in-Picture API、File System Access API
 
 ### 常用命令
@@ -99,7 +101,10 @@ npm install
 # 启动本地开发服务器 (默认端口 8080, --host=0.0.0.0)
 npm run dev
 
-# 类型检查（当前项目的主静态检查门禁）
+# 运行纯逻辑单元测试 (Vitest)
+npm test
+
+# 类型检查
 npm run lint
 
 # 生产构建（输出至 dist/，相对路径 base: './'）
@@ -129,9 +134,10 @@ node scripts/upgrade-hours.js ./media-tracker-data.json --dry-run
 ```text
 Task-Tracker/
 ├── index.html                        # PWA meta 与应用入口 HTML
-├── package.json                      # 依赖与 npm 脚本（dev/build/lint/deploy/npc:standardize）
+├── package.json                      # 依赖与 npm 脚本（dev/build/lint/test/deploy/npc:standardize）
 ├── tsconfig.json                     # TS 配置（@/ 指向根目录）
-├── vite.config.ts                    # Vite 配置（base: './', DISABLE_HMR 支持, 生产构建自动生成 sw.js）
+├── vite.config.ts                    # Vite 8 配置（base: './', codeSplitting 分包, DISABLE_HMR, sw.js 生成）
+├── vitest.config.ts                  # Vitest Node 环境配置
 ├── public/
 │   ├── manifest.webmanifest          # PWA 清单（standalone 模式，含 PNG/SVG 图标）
 │   ├── icons/                        # PWA 图标资源
@@ -142,36 +148,59 @@ Task-Tracker/
 │   └── upgrade-hours.js              # 历史 JSON 备注工时批量升级脚本
 └── src/
     ├── main.tsx                      # React 19 挂载入口
-    ├── App.tsx                       # 根壳：TaskProvider + PWA/软键盘视口适配 + 全局 Modal/Toast
-    ├── index.css                     # Tailwind v4 入口、滚动条与移动端适配样式、羊皮纸与 AVG 动效 CSS 类
+    ├── App.tsx                       # 根壳：Viewport/TaskProvider 编排 + 懒加载全局 Modal/Toast
+    ├── index.css                     # Tailwind v4 入口、羊皮纸主题、移动端适配与 GPU CSS 动画类
     ├── types.ts                      # 核心类型与状态/进度常量配置
+    ├── constants/
+    │   └── storageKeys.ts            # 全应用 storage / IndexedDB / Cache Storage 键名统一注册表
     ├── data/
     │   └── initialData.ts            # 初始空数据工厂 createInitialSampleData()
+    ├── domain/
+    │   ├── sessionModel.ts           # WorkSession / DailyLog 规范化、兜底推算与单日汇总算法
+    │   ├── taskMutations.ts          # 不可变任务/日志 CRUD、全局排序与 O(1) 映射索引构建
+    │   └── __tests__/                # sessionModel / taskMutations 单元测试
     ├── context/
-    │   └── TaskContext.tsx           # 单一全局状态中枢（任务/日志 CRUD、撤销重做、同步编排）
+    │   ├── ViewportContext.tsx       # 统一 visualViewport 监听器、软键盘偏移与紧凑屏/竖屏判定
+    │   ├── FeedbackContext.tsx       # 全局 Toast 与 Promise 驱动多选项确认框状态
+    │   ├── TaskDataContext.tsx       # 任务/日志数据、O(1) 查询索引与 30 步撤销重做
+    │   ├── TaskUiContext.tsx         # 当前视图、搜索/标签过滤与全局弹窗路由
+    │   ├── SyncContext.tsx           # GitHub Gist 与本地目录同步状态汇聚上下文
+    │   └── TaskContext.tsx           # 组合上述 Context 的根 Provider 与兼容聚合 Hook
+    ├── features/
+    │   ├── forms/                    # 无头表单 Hook 与共享字段（useCheckInForm / useTaskForm）
+    │   ├── ledger/                   # 懒加载四状态委托账本（QuestLedgerOverlay / QuestCard / 拖拽 Hook）
+    │   ├── pomodoro/                 # PomodoroContext（控制/滴答拆分）、怀表盘 SVG、音效与休息流
+    │   ├── reception/                # AVG 接待台舞台、HUD 顶栏、打字机/时钟隔离叶子与事务流子面板
+    │   ├── npc/                      # 看板娘预设、公会等级、闲置巡检、AI 提示词模板与活跃资产缓存池
+    │   ├── gantt/                    # 甘特图渐变分段计算、React.memo 行组件与悬浮 Portal
+    │   └── stats/                    # 公会卷宗纯计算选择器（含单元测试）、KPI 卡片、图表与明细子面板
     ├── components/
-    │   ├── KanbanView.tsx            # 主应用壳：顶部 HUD + AVG 接待台 + 怀表番茄钟 + 4页签账本
-    │   ├── GanttView.tsx             # 时序卷轴视图：渐变连线甘特图、分组/行两级拖拽、悬浮详情
-    │   ├── StatsView.tsx             # 公会卷宗视图：日/周/月 KPI、环形图、日柱状下钻、24h 分布
+    │   ├── KanbanView.tsx            # 主应用壳：组合 PomodoroProvider 与 AVG 接待台舞台
+    │   ├── GanttView.tsx             # 时序卷轴主容器（复用 TaskDataContext 索引）
+    │   ├── StatsView.tsx             # 公会卷宗主容器（组合 statsSelectors 与图表区段）
     │   ├── QuickCheckInModal.tsx     # 甘特方格点击唤起的快速打卡/编辑弹窗
     │   ├── DurationStepperInput.tsx  # 触控友好的时长步进输入组件（支持 −/+ 轻点与长按连发）
     │   ├── TaskModal.tsx             # 全局新建/编辑任务弹窗（支持标签拖拽排序）
-    │   ├── TaskDetailDrawer.tsx      # 任务右侧详情抽屉（时间段画像、休息统计、时间线日志）
-    │   ├── NpcConfigModal.tsx        # 看板娘预设切换、自定义上传、前端去绿幕与 Prompt 工坊
+    │   ├── TaskDetailDrawer.tsx      # 任务右侧详情抽屉（CSS 滑入滑出 + 时间段画像）
+    │   ├── NpcConfigModal.tsx        # 看板娘预设切换、自定义上传与去绿幕配置弹窗
     │   ├── DriveSyncModal.tsx        # GitHub Gist 同步配置、E2EE 口令管理与手动推拉弹窗
     │   ├── LocalSyncModal.tsx        # Chromium 本地目录实时同步管理弹窗
     │   ├── PomodoroPipClock.tsx      # Document PiP 置顶小窗内的极简番茄钟视图
-    │   ├── ConfirmModal.tsx          # 全局多选项确认弹窗（支持 2~4 个按钮，Promise 驱动）
+    │   ├── ConfirmModal.tsx          # 全局多选项确认弹窗
     │   └── Toast.tsx                 # 全局消息提示（支持内联一键撤销）
     ├── hooks/
+    │   ├── useTaskHistory.ts         # 30 步撤销重做栈 + requestIdleCallback/pagehide 异步落盘
+    │   ├── useGistSync.ts            # GitHub Gist 同步编排（按需动态加载 sync/engine）
     │   ├── useLocalSync.ts           # 本地目录自动防抖写入与权限恢复状态机
     │   ├── usePomodoroPip.ts         # Document Picture-in-Picture 窗口生命周期与样式同步
     │   └── usePwaUpdate.ts           # Service Worker 注册、自动更新检测与一键刷新应用
     ├── services/
-    │   ├── githubGist.ts             # GitHub Gist API、按月分片、AES-GCM 加密、三方合并算法
+    │   ├── sync/                     # 模块化云端同步层（types/payload/crypto/merge/gistApi/engine/adapter）
+    │   ├── githubGist.ts             # sync/* 向后兼容聚合导出入口
     │   └── localFolder.ts            # File System Access API 封装与 IndexedDB 句柄读写
     └── utils/
         ├── date.ts                   # 日期计算、甘特窗口、自然周/月范围与中文格式工具
         ├── timeDistribution.ts       # WorkSession 提取、跨午夜小时切分、24h 分布与时段亲和度
-        └── guildNpc.ts               # 看板娘预设/存储、公会等级经验、闲置巡检、Cache 图片预解码
+        ├── chromaKey.ts              # Canvas 4 边泛洪绿幕抠图与边缘羽化工具
+        └── guildNpc.ts               # features/npc/* 向后兼容聚合导出入口
 ```

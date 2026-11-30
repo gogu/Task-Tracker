@@ -243,3 +243,97 @@ body,
     border-bottom: 1px solid rgba(180, 83, 9, 0.3);
   }
 }
+
+/* Lightweight GPU-composited entry/exit animations (replaces motion/react) */
+@keyframes guild-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes guild-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes guild-modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes guild-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes guild-drawer-in {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes guild-drawer-out {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.guild-anim-backdrop {
+  animation: guild-fade-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.guild-anim-backdrop-out {
+  animation: guild-fade-out 180ms ease-in both;
+}
+
+.guild-anim-modal {
+  animation: guild-modal-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.guild-anim-toast {
+  animation: guild-toast-in 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.guild-anim-drawer-in {
+  animation: guild-drawer-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.guild-anim-drawer-out {
+  animation: guild-drawer-out 180ms ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guild-anim-backdrop,
+  .guild-anim-backdrop-out,
+  .guild-anim-modal,
+  .guild-anim-toast,
+  .guild-anim-drawer-in,
+  .guild-anim-drawer-out {
+    animation-duration: 0.01ms !important;
+  }
+}

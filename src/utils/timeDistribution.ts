@@ -1,4 +1,5 @@
 import { DailyLog, ProgressType, RestSession } from '../types';
+import { normalizeExistingWorkSessions } from '../domain/sessionModel';
 
 export interface HourlyBucket {
   hour: number; // 0..23
@@ -144,41 +145,18 @@ export function extractLogWorkIntervals(log: DailyLog): ExtractedWorkInterval[] 
   const allLogRests = Array.isArray(log.restSessions) ? log.restSessions : [];
 
   if (Array.isArray(log.workSessions) && log.workSessions.length > 0) {
-    const ownedElsewhere = new Set<string>();
-    log.workSessions.forEach((ws) => {
-      (ws.restSessions || []).forEach((rs) => ownedElsewhere.add(rs.id));
-    });
-    allLogRests.forEach((rs) => {
-      if (rs.sessionId) ownedElsewhere.add(rs.id);
-    });
-
-    const isSingle = log.workSessions.length === 1;
-    return log.workSessions.map((ws, idx) => {
-      const mergedMap = new Map<string, RestSession>();
-      (ws.restSessions || []).forEach((rs) => mergedMap.set(rs.id, rs));
-      allLogRests.forEach((rs) => {
-        if (rs.sessionId === ws.id) {
-          mergedMap.set(rs.id, rs);
-        } else if (idx === 0 && !rs.sessionId && !ownedElsewhere.has(rs.id)) {
-          mergedMap.set(rs.id, rs);
-        }
-      });
-      const restSessions = Array.from(mergedMap.values());
-      const totalRestMinutes = restSessions.reduce((s, r) => s + r.durationMinutes, 0);
-
-      return {
-        id: ws.id,
-        startTime: ws.startTime,
-        endTime: ws.endTime,
-        hours: ws.hours,
-        note: ws.note !== undefined ? ws.note : isSingle ? log.note : undefined,
-        progressType: ws.progressType ?? (isSingle ? log.progressType : 'progress'),
-        isBackfill: Boolean(ws.isBackfill ?? (isSingle ? log.isBackfill : false)),
-        restSessions,
-        totalRestMinutes,
-        isEstimated: false,
-      };
-    });
+    return normalizeExistingWorkSessions(log).map((ws) => ({
+      id: ws.id,
+      startTime: ws.startTime,
+      endTime: ws.endTime,
+      hours: ws.hours,
+      note: ws.note,
+      progressType: ws.progressType,
+      isBackfill: Boolean(ws.isBackfill),
+      restSessions: ws.restSessions ?? [],
+      totalRestMinutes: ws.totalRestMinutes ?? 0,
+      isEstimated: false,
+    }));
   }
 
   // Fallback for logs recorded before explicit workSessions tracking

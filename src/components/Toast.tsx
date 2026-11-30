@@ -1,10 +1,11 @@
 import React, { useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { CheckCircle2, AlertCircle, Info, X, Undo2 } from 'lucide-react';
-import { useTaskContext } from '../context/TaskContext';
+import { useFeedback } from '../context/FeedbackContext';
+import { useTaskData } from '../context/TaskDataContext';
 
 export const Toast: React.FC = () => {
-  const { toast, hideToast, canUndo, undo } = useTaskContext();
+  const { toast, hideToast } = useFeedback();
+  const { canUndo, undo } = useTaskData();
 
   useEffect(() => {
     if (toast) {
@@ -21,21 +22,16 @@ export const Toast: React.FC = () => {
   const isError = toast.type === 'error';
 
   return (
-    <AnimatePresence>
-      <div className="fixed bottom-5 right-5 z-70 pointer-events-none">
-        <motion.div
-          initial={{ opacity: 0, y: 16, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 16, scale: 0.95 }}
-          transition={{ duration: 0.15 }}
-          className={`pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs font-medium ${
-            isSuccess
-              ? 'bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
-              : isError
-              ? 'bg-rose-50 dark:bg-rose-950 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-zinc-200'
-              : 'bg-[#221812] text-amber-100 border-amber-500/50'
-          }`}
-        >
+    <div className="fixed bottom-5 right-5 z-70 pointer-events-none">
+      <div
+        className={`guild-anim-toast pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs font-medium ${
+          isSuccess
+            ? 'bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+            : isError
+            ? 'bg-rose-50 dark:bg-rose-950 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-zinc-200'
+            : 'bg-[#221812] text-amber-100 border-amber-500/50'
+        }`}
+      >
           {isSuccess && <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />}
           {isError && <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />}
           {!isSuccess && !isError && <Info className="w-4 h-4 text-amber-400 shrink-0" />}
@@ -61,10 +57,9 @@ export const Toast: React.FC = () => {
             onClick={hideToast}
             className="ml-1 p-0.5 opacity-60 hover:opacity-100 transition-opacity cursor-pointer"
           >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </motion.div>
+          <X className="w-3.5 h-3.5" />
+        </button>
       </div>
-    </AnimatePresence>
+    </div>
   );
 };

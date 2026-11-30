@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import {
   X,
   FolderSync,
@@ -13,23 +12,24 @@ import {
   Power,
   ShieldAlert,
 } from 'lucide-react';
-import { useTaskContext } from '../context/TaskContext';
+import { useSync } from '../context/SyncContext';
+import { useTaskUi } from '../context/TaskUiContext';
+import { useTaskData } from '../context/TaskDataContext';
+import { useFeedback } from '../context/FeedbackContext';
 import { LOCAL_DATA_FILENAME } from '../services/localFolder';
 
 export const LocalSyncModal: React.FC = () => {
   const {
     localSync,
-    localSyncModalOpen,
-    setLocalSyncModalOpen,
     enableLocalSync,
     resumeLocalSync,
     disableLocalSync,
     writeLocalNow,
     pullFromLocalFile,
-    tasks,
-    logs,
-    requestConfirm,
-  } = useTaskContext();
+  } = useSync();
+  const { localSyncModalOpen, setLocalSyncModalOpen } = useTaskUi();
+  const { tasks, logs } = useTaskData();
+  const { requestConfirm } = useFeedback();
 
   if (!localSyncModalOpen) return null;
 
@@ -48,16 +48,11 @@ export const LocalSyncModal: React.FC = () => {
   };
 
   return (
-    <AnimatePresence>
-      <div className="guild-modal-overlay z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 8 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 8 }}
-          transition={{ duration: 0.16 }}
-          className="w-full max-w-lg guild-modal-shell rounded-2xl shadow-2xl overflow-hidden overflow-x-hidden max-h-full overflow-y-auto"
-          onClick={(e) => e.stopPropagation()}
-        >
+    <div className="guild-modal-overlay guild-anim-backdrop z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs">
+      <div
+        className="w-full max-w-lg guild-modal-shell guild-anim-modal rounded-2xl shadow-2xl overflow-hidden overflow-x-hidden max-h-full overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
           {/* Header */}
           <div className="px-4 py-3 sm:px-6 sm:py-4 border-b border-amber-800/20 dark:border-amber-700/30 flex items-center justify-between guild-modal-header">
             <div className="flex items-center gap-2">
@@ -236,9 +231,8 @@ export const LocalSyncModal: React.FC = () => {
               </div>
             )}
           </div>
-        </motion.div>
+        </div>
       </div>
-    </AnimatePresence>
   );
 };
 

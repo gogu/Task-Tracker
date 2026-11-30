@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import {
   X,
   Cloud,
@@ -22,7 +21,10 @@ import {
   Lock,
   Unlock,
 } from 'lucide-react';
-import { useTaskContext } from '../context/TaskContext';
+import { useSync } from '../context/SyncContext';
+import { useTaskUi } from '../context/TaskUiContext';
+import { useFeedback } from '../context/FeedbackContext';
+import { useTaskData } from '../context/TaskDataContext';
 
 const TOKEN_CREATION_URL =
   'https://github.com/settings/tokens/new?scopes=gist&description=Task-Tracker-Sync';
@@ -44,18 +46,16 @@ export const DriveSyncModal: React.FC = () => {
     syncErrorMessage,
     syncErrorCode,
     driveFileId,
-    driveSyncModalOpen,
-    setDriveSyncModalOpen,
     connectWithGistToken,
     updateEncryptionPassphrase,
     logoutFromGist,
     syncWithGist,
     pushToDrive,
     pullFromDrive,
-    tasks,
-    logs,
-    requestConfirm,
-  } = useTaskContext();
+  } = useSync();
+  const { driveSyncModalOpen, setDriveSyncModalOpen } = useTaskUi();
+  const { tasks, logs } = useTaskData();
+  const { requestConfirm } = useFeedback();
 
   const [tokenInput, setTokenInput] = useState('');
   const [customGistIdInput, setCustomGistIdInput] = useState('');
@@ -136,16 +136,11 @@ export const DriveSyncModal: React.FC = () => {
   const encryptionEnabled = Boolean(gistPassphrase && gistPassphrase.trim().length > 0);
 
   return (
-    <AnimatePresence>
-      <div className="guild-modal-overlay z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 8 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 8 }}
-          transition={{ duration: 0.16 }}
-          className="w-full max-w-lg guild-modal-shell rounded-2xl shadow-2xl overflow-hidden overflow-x-hidden max-h-full overflow-y-auto"
-          onClick={(e) => e.stopPropagation()}
-        >
+    <div className="guild-modal-overlay guild-anim-backdrop z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs">
+      <div
+        className="w-full max-w-lg guild-modal-shell guild-anim-modal rounded-2xl shadow-2xl overflow-hidden overflow-x-hidden max-h-full overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
           {/* Header */}
           <div className="px-4 py-3 sm:px-6 sm:py-4 border-b border-amber-800/20 dark:border-amber-700/30 flex items-center justify-between guild-modal-header">
             <div className="flex items-center gap-2">
@@ -666,8 +661,7 @@ export const DriveSyncModal: React.FC = () => {
               </div>
             )}
           </div>
-        </motion.div>
+        </div>
       </div>
-    </AnimatePresence>
   );
 };
