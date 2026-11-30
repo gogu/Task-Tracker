@@ -7,7 +7,7 @@
 - **Runtime**: 100% client-side React 19 + TypeScript + Vite 8 + Tailwind CSS v4 (zero backend).
 - **State**: Single React Context (`src/context/TaskContext.tsx`) + `localStorage` persistence + `sessionStorage` 30-step undo/redo stack.
 - **Sync**: GitHub Gist monthly sharded 3-way merge (`src/services/githubGist.ts`) with optional client-side PBKDF2/AES-256-GCM E2EE | Chromium File System Access local folder real-time mirror (`src/services/localFolder.ts`, `src/hooks/useLocalSync.ts`).
-- **PWA & Viewport**: `public/manifest.webmanifest` + `vite.config.ts` (`base: './'`) + `visualViewport` height/offsetTop tracking (`src/App.tsx`, `src/index.css`) for iOS/iPadOS virtual keyboard & orientation adaptation.
+- **PWA & Viewport**: `public/manifest.webmanifest` (with 192/512 PNG & SVG icons) + `vite.config.ts` (`base: './'`, `pwaServiceWorkerPlugin` generating `dist/sw.js`) + `src/hooks/usePwaUpdate.ts` + `visualViewport` height/offsetTop tracking (`src/App.tsx`, `src/index.css`) for iOS/iPadOS virtual keyboard & orientation adaptation.
 
 ---
 
@@ -105,6 +105,7 @@
 | `sessionStorage` | `media_task_tracker_history_session_v1` | `TaskContext.tsx` | 30-step undo/redo stack `{ undoStack, redoStack }` |
 | `IndexedDB` | DB `task-tracker-local-sync` / Store `handles` / Key `dir` | `localFolder.ts` | Persisted directory handle `DirHandle` |
 | `Cache Storage` | `guild_npc_image_cache_v1` | `guildNpc.ts` | Offline cache for NPC sprites & backgrounds |
+| `Cache Storage` | `task-tracker-shell-<hash>` | `vite.config.ts` (`dist/sw.js`) | Precached PWA App Shell & assets (never deletes `guild_npc_image_cache_v1`) |
 
 ---
 
@@ -123,7 +124,7 @@
    - Root container in `src/App.tsx` tracks both `visualViewport.height` (`--app-height`) and `visualViewport.offsetTop` (`--app-offset-top`) to prevent iPadOS/iOS first-focus upward layout shift and bottom black gap.
    - All modal backdrops must use `.guild-modal-overlay` (not `fixed inset-0`) so they stay aligned with the visual viewport when the soft keyboard opens.
    - `src/index.css` enforces `font-size: max(16px, 1rem)` on touch/small screens to prevent Safari focus zoom; `KanbanView.tsx` computes `isPortraitMode` from `layoutHeight` (not `vvH`) so a shrinking keyboard viewport does not flip portrait mode to landscape.
-   - Small-phone (`< 640px`, iPhone SE) layout optimizations (bottom Tab Bar in `KanbanView.tsx`, 2-col hub cards, 7-day Gantt / horizontal scroll in `GanttView.tsx`, 2-col KPI & scrollable charts in `StatsView.tsx`, mobile card reorder buttons) are strictly gated below `sm:` / `640px` so iPad (`>= 744px`) and PC layouts remain unaffected.
+   - Small-phone (`< 640px`, iPhone SE) layout optimizations (single-row HUD hiding duplicate clock pill, bottom Tab Bar in `KanbanView.tsx`, 2-col hub cards, 7-day Gantt / horizontal scroll in `GanttView.tsx`, 2-col KPI & scrollable charts in `StatsView.tsx`, mobile card reorder buttons) are strictly gated below `sm:` / `640px` so iPad (`>= 744px`) and PC layouts remain unaffected.
    - In `DurationStepperInput.tsx`, never call `e.preventDefault()` inside `onPointerDown` on step buttons (iOS Safari suppresses the subsequent `click`).
 6. **Frozen Archive & HMR Flag**:
    - Never modify `public/v1/` (frozen v1 build archive).

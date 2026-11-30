@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BookOpen,
@@ -47,6 +47,7 @@ import {
   Timer,
   PictureInPicture2,
   MoreHorizontal,
+  RefreshCw,
 } from 'lucide-react';
 import {
   TaskItem,
@@ -94,10 +95,18 @@ import {
   getTimeGreeting,
   getRandomChatter,
 } from '../utils/guildNpc';
-import { NpcConfigModal } from './NpcConfigModal';
-import { GanttView } from './GanttView';
-import { StatsView } from './StatsView';
-import { TaskDetailDrawer } from './TaskDetailDrawer';
+const NpcConfigModal = lazy(() =>
+  import('./NpcConfigModal').then((m) => ({ default: m.NpcConfigModal }))
+);
+const GanttView = lazy(() =>
+  import('./GanttView').then((m) => ({ default: m.GanttView }))
+);
+const StatsView = lazy(() =>
+  import('./StatsView').then((m) => ({ default: m.StatsView }))
+);
+const TaskDetailDrawer = lazy(() =>
+  import('./TaskDetailDrawer').then((m) => ({ default: m.TaskDetailDrawer }))
+);
 import { usePomodoroPip } from '../hooks/usePomodoroPip';
 import { PomodoroPipClock, PomodoroPipCompletedNotice } from './PomodoroPipClock';
 
@@ -436,8 +445,20 @@ const PocketWatchDialSvg: React.FC<PocketWatchDialProps> = ({
   );
 };
 
-export const KanbanView: React.FC<{ isStandalonePwa?: boolean }> = ({
+export interface KanbanViewProps {
+  isStandalonePwa?: boolean;
+  hasPwaUpdate?: boolean;
+  isCheckingPwaUpdate?: boolean;
+  onCheckPwaUpdate?: () => Promise<boolean>;
+  onApplyPwaUpdate?: () => void;
+}
+
+export const KanbanView: React.FC<KanbanViewProps> = ({
   isStandalonePwa = false,
+  hasPwaUpdate = false,
+  isCheckingPwaUpdate = false,
+  onCheckPwaUpdate,
+  onApplyPwaUpdate,
 }) => {
   const {
     viewMode,
@@ -465,6 +486,7 @@ export const KanbanView: React.FC<{ isStandalonePwa?: boolean }> = ({
     getTaskTotalHours,
     pendingRestPrompt,
     setPendingRestPrompt,
+    taskDetailTaskId,
     openTaskDetail,
     requestConfirm,
     showToast,
@@ -484,6 +506,14 @@ export const KanbanView: React.FC<{ isStandalonePwa?: boolean }> = ({
     localSync,
     setLocalSyncModalOpen,
   } = useTaskContext();
+
+  const [dismissedPwaRestoreHint, setDismissedPwaRestoreHint] = useState(false);
+  const [hasMountedTaskDetail, setHasMountedTaskDetail] = useState(false);
+  useEffect(() => {
+    if (taskDetailTaskId) {
+      setHasMountedTaskDetail(true);
+    }
+  }, [taskDetailTaskId]);
 
   // ── Reactive Wall-Clock Time & Viewport Tracking ───────────────────────────
   const [liveNow, setLiveNow] = useState<Date>(() => new Date());
@@ -2566,7 +2596,7 @@ export const KanbanView: React.FC<{ isStandalonePwa?: boolean }> = ({
         >
         <div className="flex items-center justify-between gap-1 sm:flex-wrap sm:gap-1.5 xl:gap-2">
           {/* Left: Rank Badge, Live Clock/Period & Guild Micro-Stats */}
-          <div className="flex items-center gap-1.5 xl:gap-2 flex-wrap min-w-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 xl:gap-2 flex-nowrap sm:flex-wrap min-w-0">
             <div
               className={`flex items-center gap-1.5 xl:gap-2 px-2 sm:px-2.5 xl:px-3 py-1 xl:py-1.5 rounded-xl bg-gradient-to-r ${guildStats.tierColorClass} border shadow-sm`}
               title={`Lv.${guildStats.level} ${guildStats.rankTitle} · 经验值 ${guildStats.exp} EXP（距下一级还需 ${guildStats.nextLevelExp - guildStats.exp} EXP）`}
@@ -2587,7 +2617,7 @@ export const KanbanView: React.FC<{ isStandalonePwa?: boolean }> = ({
             </div>
 
             <div
-              className="flex items-center gap-1 sm:gap-1.5 px-2 xl:px-3 py-1.5 rounded-xl bg-black/45 border border-amber-500/30 text-xs sm:text-sm text-amber-100 whitespace-nowrap"
+              className="hidden sm:flex items-center gap-1.5 px-2 xl:px-3 py-1.5 rounded-xl bg-black/45 border border-amber-500/30 text-xs sm:text-sm text-amber-100 whitespace-nowrap"
               title={`当前时间 ${periodInfo.clockText} · ${periodInfo.label}（${todayStr}）`}
             >
               <span>{periodInfo.icon}</span>
@@ -2674,7 +2704,7 @@ export const KanbanView: React.FC<{ isStandalonePwa?: boolean }> = ({
           </nav>
 
           {/* Right: Global Actions, Undo/Redo, Sync & NPC Settings */}
-          <div className="flex items-center flex-wrap justify-end xl:justify-start gap-1.5 xl:grow">
+          <div className="flex items-center flex-nowrap sm:flex-wrap justify-end xl:justify-start gap-1 sm:gap-1.5 xl:grow shrink-0">
             {restTargetEndMs !== null && (dialogueMode !== 'rest_countdown' || activeOverlay !== 'none') && (
               <button
                 type="button"
@@ -2683,7 +2713,7 @@ export const KanbanView: React.FC<{ isStandalonePwa?: boolean }> = ({
                   setViewMode('kanban');
                   setDialogueMode('rest_countdown');
                 }}
-                className="flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white border border-emerald-300/60 text-xs sm:text-sm font-extrabold shadow-sm animate-pulse cursor-pointer whitespace-nowrap"
+                className="flex items-center gap-1.5 px-2 sm:px-2.5 xl:px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white border border-emerald-300/60 text-xs sm:text-sm font-extrabold shadow-sm animate-pulse cursor-pointer whitespace-nowrap"
                 title="点击回到事后休息倒计时表盘"
               >
                 <Coffee className="w-4 h-4" />
@@ -2700,7 +2730,7 @@ export const KanbanView: React.FC<{ isStandalonePwa?: boolean }> = ({
                 <button
                   type="button"
                   onClick={() => openPomodoroPanel()}
-                  className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 min-h-[36px] rounded-xl text-white border text-xs sm:text-sm font-extrabold shadow-sm cursor-pointer transition-colors whitespace-nowrap ${
+                  className={`flex items-center gap-1.5 px-2 sm:px-2.5 xl:px-3 py-1.5 min-h-[36px] rounded-xl text-white border text-xs sm:text-sm font-extrabold shadow-sm cursor-pointer transition-colors whitespace-nowrap ${
                     pomodoroPhase === 'focus'
                       ? pomodoroRunState === 'running'
                         ? 'bg-rose-600/95 hover:bg-rose-500 border-rose-300/70 animate-pulse'
@@ -2734,7 +2764,7 @@ export const KanbanView: React.FC<{ isStandalonePwa?: boolean }> = ({
               <button
                 type="button"
                 onClick={() => openPomodoroPanel()}
-                className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 min-h-[36px] rounded-xl border text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                className={`flex items-center gap-1.5 px-2 sm:px-2.5 xl:px-3 py-1.5 min-h-[36px] rounded-xl border text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
                   activeOverlay === 'none' && dialogueMode === 'pomodoro'
                     ? 'bg-rose-600/90 text-white border-rose-300/70 shadow-sm'
                     : 'bg-black/40 border-amber-600/30 text-amber-100/90 hover:bg-white/10'
@@ -2754,7 +2784,7 @@ export const KanbanView: React.FC<{ isStandalonePwa?: boolean }> = ({
             <button
               type="button"
               onClick={() => setShowFilterBar((prev) => !prev)}
-              className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 min-h-[36px] rounded-xl border text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`flex items-center gap-1.5 px-2 sm:px-2.5 xl:px-3 py-1.5 min-h-[36px] rounded-xl border text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 showFilterBar || hasActiveFilters
                   ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
                   : 'bg-black/40 border-amber-600/30 text-amber-100/85 hover:bg-white/10'
@@ -2797,7 +2827,7 @@ export const KanbanView: React.FC<{ isStandalonePwa?: boolean }> = ({
             </div>
 
             {/* Cloud & Local Sync + JSON Backup */}
-            <div className="flex items-center gap-1.5 pl-1.5 border-l border-amber-600/25">
+            <div className="flex items-center gap-1 sm:gap-1.5 sm:pl-1.5 sm:border-l sm:border-amber-600/25">
               <button
                 type="button"
                 onClick={() => setDriveSyncModalOpen(true)}
@@ -2808,7 +2838,7 @@ export const KanbanView: React.FC<{ isStandalonePwa?: boolean }> = ({
                       ? 'GitHub Gist 云端同步管理'
                       : '连接 GitHub Gist 云端同步'
                 }
-                className="relative flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 min-h-[36px] rounded-lg bg-black/40 hover:bg-white/10 border border-amber-600/30 text-amber-100 text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                className="relative flex items-center gap-1.5 px-2 sm:px-2.5 xl:px-3 py-1.5 min-h-[36px] rounded-lg bg-black/40 hover:bg-white/10 border border-amber-600/30 text-amber-100 text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Cloud className="w-4 h-4 text-sky-400 shrink-0" />
                 <span className="hidden min-[1140px]:inline">云同步</span>
@@ -2976,6 +3006,39 @@ export const KanbanView: React.FC<{ isStandalonePwa?: boolean }> = ({
                   </button>
 
                   <div className="border-t border-amber-600/25 my-1" />
+
+                  <button
+                    type="button"
+                    disabled={isCheckingPwaUpdate}
+                    onClick={async () => {
+                      setShowMoreMenu(false);
+                      if (hasPwaUpdate && onApplyPwaUpdate) {
+                        onApplyPwaUpdate();
+                        return;
+                      }
+                      if (onCheckPwaUpdate) {
+                        const found = await onCheckPwaUpdate();
+                        if (found && onApplyPwaUpdate) {
+                          onApplyPwaUpdate();
+                          return;
+                        }
+                      }
+                      window.location.reload();
+                    }}
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2 min-h-[36px] rounded-lg hover:bg-white/10 text-left cursor-pointer transition-colors disabled:opacity-60"
+                  >
+                    <span className="flex items-center gap-2">
+                      <RefreshCw
+                        className={`w-4 h-4 text-sky-300 shrink-0 ${
+                          isCheckingPwaUpdate ? 'animate-spin' : ''
+                        }`}
+                      />
+                      <span>{hasPwaUpdate ? '更新到最新版本' : '刷新 / 检查更新'}</span>
+                    </span>
+                    {hasPwaUpdate && (
+                      <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
+                    )}
+                  </button>
 
                   <a
                     href="./v1/"
@@ -3456,6 +3519,39 @@ export const KanbanView: React.FC<{ isStandalonePwa?: boolean }> = ({
                         )}
                       </span>
                     </div>
+
+                    {/* Empty Standalone PWA Quick-Restore Guidance */}
+                    {isStandalonePwa && tasks.length === 0 && !user && !dismissedPwaRestoreHint && (
+                      <div className="mb-2.5 p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-sky-950/65 border border-sky-400/45 flex flex-wrap items-center justify-between gap-2 text-xs text-sky-100">
+                        <span className="leading-snug">
+                          主屏幕 PWA 使用独立本地存储，若浏览器已有记录可一键恢复：
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setDriveSyncModalOpen(true)}
+                            className="px-2.5 py-1 rounded-lg bg-sky-500/25 hover:bg-sky-500/35 border border-sky-300/45 text-sky-100 font-bold cursor-pointer transition-colors"
+                          >
+                            ☁️ 云同步恢复
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-amber-100 font-bold cursor-pointer transition-colors"
+                          >
+                            📥 导入备份
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDismissedPwaRestoreHint(true)}
+                            aria-label="关闭恢复提示"
+                            className="p-1 rounded-lg text-sky-200/70 hover:text-white hover:bg-white/10 cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     {/* 6 Large RPG Choice Cards */}
                     <div
@@ -4154,7 +4250,15 @@ export const KanbanView: React.FC<{ isStandalonePwa?: boolean }> = ({
                   </div>
                 </div>
                 <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-                  <GanttView />
+                  <Suspense
+                    fallback={
+                      <div className="flex-1 flex items-center justify-center text-sm text-amber-200/80">
+                        正在展开时序卷轴...
+                      </div>
+                    }
+                  >
+                    <GanttView />
+                  </Suspense>
                 </div>
               </div>
             )}
@@ -4179,7 +4283,15 @@ export const KanbanView: React.FC<{ isStandalonePwa?: boolean }> = ({
                   </div>
                 </div>
                 <div className="flex-1 min-h-0 guild-parchment rounded-2xl border-2 border-amber-700/60 dark:border-amber-600/50 shadow-2xl overflow-y-auto overflow-x-hidden p-4 sm:p-6">
-                  <StatsView />
+                  <Suspense
+                    fallback={
+                      <div className="h-full min-h-[200px] flex items-center justify-center text-sm text-amber-800 dark:text-amber-200/80">
+                        正在整理战绩卷宗...
+                      </div>
+                    }
+                  >
+                    <StatsView />
+                  </Suspense>
                 </div>
               </div>
             )}
@@ -6468,16 +6580,24 @@ export const KanbanView: React.FC<{ isStandalonePwa?: boolean }> = ({
       )}
 
       {/* Task Detail Drawer scoped inside main view container */}
-      <TaskDetailDrawer />
+      {hasMountedTaskDetail && (
+        <Suspense fallback={null}>
+          <TaskDetailDrawer />
+        </Suspense>
+      )}
 
       {/* NPC Customizer Modal */}
-      <NpcConfigModal
-        isOpen={npcModalOpen}
-        config={npcConfig}
-        onClose={() => setNpcModalOpen(false)}
-        onSave={handleSaveNpcConfig}
-        onReset={handleResetNpcConfig}
-      />
+      {npcModalOpen && (
+        <Suspense fallback={null}>
+          <NpcConfigModal
+            isOpen={npcModalOpen}
+            config={npcConfig}
+            onClose={() => setNpcModalOpen(false)}
+            onSave={handleSaveNpcConfig}
+            onReset={handleResetNpcConfig}
+          />
+        </Suspense>
+      )}
 
       {/* Document Picture-in-Picture Minimal Pomodoro Clock Portal */}
       {pipContainer &&

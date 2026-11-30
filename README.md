@@ -78,6 +78,7 @@ Architecture Snapshot (TL;DR)
   - **可选端到端加密（E2EE）**：填写口令后使用 Web Crypto `PBKDF2-SHA256`（150,000 次迭代）派生密钥，各分片以 `AES-256-GCM` 密文上传。
   - **自动同步时机**：启动时检查、窗口聚焦/切回前台检查（15s 节流）、本地数据变更 3s 防抖同步。
 - **本地目录实时同步（`localFolder.ts` + `useLocalSync.ts` + `LocalSyncModal`）**：基于 Chromium File System Access API（目录句柄持久化于 IndexedDB），数据变化后 800ms 防抖或页面隐藏时即时写入 `media-tracker-data.json`；覆写冲突文件前自动生成 `media-tracker-data.bak.json`。
+- **PWA 离线可用与版本更新检测（`vite.config.ts` + `usePwaUpdate.ts`）**：生产构建自动生成 Service Worker 预缓存 App Shell 与静态资源，支持断网冷启动及新版本更新提醒。
 - **撤销 / 重做与备份**：内置 30 步历史快照栈（`Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z`，持久化于 `sessionStorage`）及手动 JSON 导出/导入。
 
 ---
@@ -130,9 +131,9 @@ Task-Tracker/
 ├── index.html                        # PWA meta 与应用入口 HTML
 ├── package.json                      # 依赖与 npm 脚本（dev/build/lint/deploy/npc:standardize）
 ├── tsconfig.json                     # TS 配置（@/ 指向根目录）
-├── vite.config.ts                    # Vite 配置（base: './', DISABLE_HMR 支持）
+├── vite.config.ts                    # Vite 配置（base: './', DISABLE_HMR 支持, 生产构建自动生成 sw.js）
 ├── public/
-│   ├── manifest.webmanifest          # PWA 清单（standalone 模式）
+│   ├── manifest.webmanifest          # PWA 清单（standalone 模式，含 PNG/SVG 图标）
 │   ├── icons/                        # PWA 图标资源
 │   ├── npc/                          # 内置看板娘立绘（momo/lynn/sakuya/guild-*）与背景图
 │   └── v1/                           # 历史 v1 静态构建归档（冻结版本，勿直接修改）
@@ -164,7 +165,8 @@ Task-Tracker/
     │   └── Toast.tsx                 # 全局消息提示（支持内联一键撤销）
     ├── hooks/
     │   ├── useLocalSync.ts           # 本地目录自动防抖写入与权限恢复状态机
-    │   └── usePomodoroPip.ts         # Document Picture-in-Picture 窗口生命周期与样式同步
+    │   ├── usePomodoroPip.ts         # Document Picture-in-Picture 窗口生命周期与样式同步
+    │   └── usePwaUpdate.ts           # Service Worker 注册、自动更新检测与一键刷新应用
     ├── services/
     │   ├── githubGist.ts             # GitHub Gist API、按月分片、AES-GCM 加密、三方合并算法
     │   └── localFolder.ts            # File System Access API 封装与 IndexedDB 句柄读写
