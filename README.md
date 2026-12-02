@@ -1,4 +1,8 @@
-# 时序追踪 · 公会委托账本（Task-Tracker）
+<p align="center">
+  <img src="./public/icons/icon.svg" alt="时序追踪 · 曜金时轮图标" width="96" height="96" />
+</p>
+
+<h1 align="center">时序追踪 · 公会委托账本（Task-Tracker）</h1>
 
 > 融合 **AVG 公会接待台**、**四状态委托看板**、**番茄怀表（含桌面画中画 PiP）**、**微观时序甘特图** 与 **24 小时节律统计** 的纯前端 Local-First PWA，面向个人数字媒体（书、影、音、动画、游戏）与日常项目的低阻力进度追踪系统。
 
