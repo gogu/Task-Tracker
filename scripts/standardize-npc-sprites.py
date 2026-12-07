@@ -235,8 +235,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     )
     parser.add_argument(
         "--character",
-        choices=("sakuya", "momo", "lynn"),
-        help="Target built-in character name (routes --<expr> inputs to public/npc/<character>-<expr>.png).",
+        help="Target built-in character slug (routes --<expr> inputs to public/npc/<character>-<expr>.png).",
     )
     parser.add_argument(
         "--out-dir",

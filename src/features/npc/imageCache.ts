@@ -1,5 +1,6 @@
 import { NPC_IMAGE_CACHE_NAME } from '../../constants/storageKeys';
 import { NpcConfig, NpcExpression } from './presets';
+import { collectMotionPatchUrls } from './motionRegistry';
 
 // ── Persistent NPC Image Cache + Active-Config Bitmap Pool ───────────────────
 
@@ -160,6 +161,9 @@ function collectActiveConfigUrls(config: NpcConfig): Set<string> {
   Object.values(config.expressions).forEach((url) => {
     if (url) next.add(url);
   });
+  collectMotionPatchUrls(config).forEach((url) => {
+    if (url) next.add(url);
+  });
   if (config.displayMode === 'sprite') {
     next.add(config.customBgUrl || './npc/bg-starry-loft.jpg');
   }
@@ -200,7 +204,9 @@ export function preloadNpcConfigAssets(
 
   const secondaryUrls = Array.from(
     new Set(
-      Object.values(config.expressions).filter((url) => Boolean(url) && !priorityUrls.includes(url))
+      [...Object.values(config.expressions), ...collectMotionPatchUrls(config)].filter(
+        (url) => Boolean(url) && !priorityUrls.includes(url)
+      )
     )
   );
 

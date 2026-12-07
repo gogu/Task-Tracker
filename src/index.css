@@ -336,4 +336,8 @@ body,
   .guild-anim-drawer-out {
     animation-duration: 0.01ms !important;
   }
+
+  .guild-float-slow {
+    animation: none !important;
+  }
 }

@@ -45,12 +45,12 @@ Architecture Snapshot (TL;DR)
 ## 2. 核心功能全景
 
 ### 2.1 公会接待台（AVG 交互大厅）
-- **4 套内置看板娘与场景预设**：
+- **3 套内置看板娘预设 + 1 个独立自定义槽位**（设置列表顺序：**经典 → 小桃 → 凛 → 自定义**）：
   - `classic_cg`（默认）：古典全场景 CG · **艾莉丝**（全场景插画模式 `scene`）
-  - `starry_loft`：星夜手账阁楼 · **小桃**（透明立绘叠加模式 `sprite`）
-  - `cyber_tavern`：霓虹星际酒馆 · **琳恩·V**（透明立绘叠加模式 `sprite`）
-  - `sakura_shrine`：绯樱古籍茶屋 · **白川朔夜**（透明立绘叠加模式 `sprite`）
-- **5 种动态差分表情**：`normal` / `happy` / `cheer` / `thinking` / `sleepy`，随操作结果、时段与闲置状态自动切换；立绘资源通过 Cache API (`guild_npc_image_cache_v1`) + **仅限当前激活角色**的内存预解码池缓存，切换预设时自动释放非活跃角色的 `Blob URL` 与解码位图，降低移动端内存占用。
+  - `starry_loft`：星夜手账阁楼 · **小桃**（透明立绘叠加模式 `sprite`，已配备局部差分眨眼与微表情贴片）
+  - `neon_alley`：霓虹电玩暗巷 · **凛**（透明立绘叠加模式 `sprite`，已配备局部差分眨眼与酷系微表情贴片）
+  - `custom_slot`：用户**自定义**槽位（独立持久保存于 `guild_npc_custom_slot_v1`，上传本地立绘或填入 URL 时自动归档至此，切换内置预设也不会丢失）
+- **5 种动态差分表情与自然眨眼/微表情动画**：`normal` / `happy` / `cheer` / `thinking` / `sleepy`，随操作结果、时段与闲置状态自动切换；通过 `NpcSpriteStage` + `useNpcMotion` 为透明立绘提供 Galgame 局部眼部/面部差分贴片（随机自然眨眼、偶发双连眨、切换表情衔接眨眼与柔和微表情交叉淡入，无整体拉伸/旋转变形，可在「看板娘」设置中随时开关，并自动响应系统 `prefers-reduced-motion` 与标签页可见性暂停）；立绘与差分贴片均通过 Cache API (`guild_npc_image_cache_v1`) + **仅限当前激活角色**的内存预解码池缓存，切换预设时自动释放非活跃角色的 `Blob URL` 与解码位图，降低移动端内存占用。
 - **自定义外观与 AI 提示词工坊（`NpcConfigModal` + `chromaKey.ts`）**：支持修改称呼/头衔、切换 `scene`/`sprite` 模式、外链 URL 或本地图片上传；内置浏览器端 `#00FF00` 绿幕泛洪抠图（4 边泛洪 + 封闭区域抠除 + 2-ring 边缘去溢色羽化）及可直接复制的立绘/背景 AI 生成 Prompt 模板。
 - **接待台核心事务流**：今日/常规汇报、登记新委托、当前时段推荐卡片、盲盒抽坑（`random_pick`）、闲置委托巡检（≥3 天未打卡的 `in_progress` 任务）、好感度戳戳乐与随机闲聊。
 
@@ -126,7 +126,11 @@ npm run deploy
 #    自动执行 #00FF00 绿幕泛洪抠图、2-ring 去绿边溢色与画布对齐（默认 764x1024, top_y=47）
 npm run npc:standardize -- --character momo --normal path/to/raw.png
 
-# 2. 历史打卡备注时长迁移脚本（Node.js）
+# 2. 看板娘眨眼/微表情局部差分贴片提取（Python 需安装 numpy, pillow）
+#    基于基础立绘与改图变体执行锚点配准、ROI 限域差分、边缘羽化与紧凑 WebP/PNG 导出
+npm run npc:patches -- --base public/npc/momo-normal.png --variant path/to/closed.png --out public/npc/patches/momo-normal-blink-closed.webp --roi 0.37,0.20,0.68,0.32
+
+# 3. 历史打卡备注时长迁移脚本（Node.js）
 #    从 note 中提取 "+Xh"（增量）或 "Xh"（累计总长差值，支持周目重置检测）写入 hours 与 totalHours
 node scripts/upgrade-hours.js ./media-tracker-data.json --dry-run
 ```
@@ -145,10 +149,11 @@ Task-Tracker/
 ├── public/
 │   ├── manifest.webmanifest          # PWA 清单（standalone 模式，含 PNG/SVG 图标）
 │   ├── icons/                        # PWA 图标资源
-│   ├── npc/                          # 内置看板娘立绘（momo/lynn/sakuya/guild-*）与背景图
+│   ├── npc/                          # 内置看板娘立绘（momo/rin/guild-*）、背景图与 patches/ 局部差分贴片
 │   └── v1/                           # 历史 v1 静态构建归档（冻结版本，勿直接修改）
 ├── scripts/
 │   ├── standardize-npc-sprites.py    # 看板娘绿幕抠图与画布对齐脚本
+│   ├── extract-npc-patches.py        # 看板娘眨眼/微表情局部差分贴片提取与质检脚本
 │   └── upgrade-hours.js              # 历史 JSON 备注工时批量升级脚本
 └── src/
     ├── main.tsx                      # React 19 挂载入口
@@ -174,8 +179,8 @@ Task-Tracker/
     │   ├── forms/                    # 无头表单 Hook 与共享字段（useCheckInForm / useTaskForm）
     │   ├── ledger/                   # 懒加载四状态委托账本（QuestLedgerOverlay / QuestCard / 拖拽 Hook）
     │   ├── pomodoro/                 # PomodoroContext（控制/滴答拆分）、怀表盘 SVG、音效与休息流
-    │   ├── reception/                # AVG 接待台舞台、HUD 顶栏、打字机/时钟隔离叶子与事务流子面板
-    │   ├── npc/                      # 看板娘预设、公会等级、闲置巡检、AI 提示词模板与活跃资产缓存池
+    │   ├── reception/                # AVG 接待台舞台、立绘差分舞台（NpcSpriteStage）、HUD 顶栏、打字机/时钟隔离叶子与事务流子面板
+    │   ├── npc/                      # 看板娘预设、眨眼/微表情调度与注册表、公会等级、闲置巡检、AI 提示词模板与活跃资产缓存池
     │   ├── gantt/                    # 甘特图渐变分段计算、React.memo 行组件与悬浮 Portal
     │   └── stats/                    # 公会卷宗纯计算选择器（含单元测试）、KPI 卡片、图表与明细子面板
     ├── components/

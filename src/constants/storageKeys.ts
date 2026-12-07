@@ -16,6 +16,7 @@ export const LOCAL_SYNC_ENABLED_KEY = 'media_tracker_local_sync_enabled';
 export const LOCAL_SYNC_LAST_WRITE_KEY = 'media_tracker_local_sync_last_write';
 
 export const NPC_CONFIG_KEY = 'guild_npc_custom_config_v2';
+export const NPC_CUSTOM_SLOT_KEY = 'guild_npc_custom_slot_v1';
 export const NPC_AFFECTION_KEY = 'guild_npc_affection_v1';
 export const NPC_IMAGE_CACHE_NAME = 'guild_npc_image_cache_v1';
 

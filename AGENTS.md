@@ -65,7 +65,7 @@
   - `{/* ── Layer 1: Dynamic Center Reception / Left-Right Split Interactive Stage ── */}` (`NpcStageBackdrop` + dialogue workspace panels + `MobileTabBar` + lazy `QuestLedgerOverlay` / `GanttView` / `StatsView`)
 - **Isolated timer & animation leaves**:
   - `src/features/pomodoro/`: `PomodoroContext.tsx` (split `PomodoroControlContext` + `PomodoroTickContext`, Document PiP portal), `PocketWatchDialSvg.tsx`, `PomodoroPanel.tsx`, `PomodoroHudPill.tsx`, `RestFlowPanel.tsx`, `pomodoroAudio.ts`
-  - `src/features/reception/`: `TypewriterText.tsx` (local 18ms timer), `LiveClockBadge.tsx` (local 15s clock), `useDayPeriod.ts`, `GuildHudBar.tsx`, `NpcStageBackdrop.tsx`, `MobileTabBar.tsx`, `panels/*.tsx`
+  - `src/features/reception/`: `TypewriterText.tsx` (local 18ms timer), `LiveClockBadge.tsx` (local 15s clock), `useDayPeriod.ts`, `GuildHudBar.tsx`, `NpcStageBackdrop.tsx`, `NpcSpriteStage.tsx` (memoized sprite renderer + local differential blink/micro-expression overlays), `MobileTabBar.tsx`, `panels/*.tsx`
 
 ---
 
@@ -81,7 +81,7 @@
 | Gantt rendering, date window, or sorting | `src/components/GanttView.tsx`, `src/features/gantt/ganttSegments.ts`, `src/features/gantt/GanttTaskRow.tsx`, `src/features/gantt/GanttTooltipPortal.tsx`, `src/utils/date.ts` | Reuses `TaskDataContext` `indexes.logsByTaskId`; `React.memo` rows + Ref callbacks |
 | Stats metrics, donut/bar charts, or 24h distribution | `src/components/StatsView.tsx`, `src/features/stats/statsSelectors.ts`, `src/features/stats/*.tsx`, `src/utils/timeDistribution.ts` | Pure selectors unit-tested in `statsSelectors.test.ts`; hover states localized inside chart cards |
 | Pomodoro timer, rest flow, or Document PiP | `src/features/pomodoro/PomodoroContext.tsx`, `src/features/pomodoro/PomodoroPanel.tsx`, `src/features/pomodoro/RestFlowPanel.tsx`, `src/hooks/usePomodoroPip.ts`, `src/components/PomodoroPipClock.tsx` | `openPip` must run synchronously inside user-gesture stack (no preceding `await`) |
-| NPC presets, rank, stale review & image cache | `src/features/npc/{presets.ts,rankAndStale.ts,dialogues.ts,imageCache.ts,promptTemplates.ts,NpcPromptGuideSection.tsx}`, `src/utils/guildNpc.ts`, `src/utils/chromaKey.ts`, `src/components/NpcConfigModal.tsx` | `decodedImagePool` & `blobUrlCache` only retain active `NpcConfig` assets; presets live in `public/npc/` |
+| NPC presets, motion patches, rank, stale review & image cache | `src/features/npc/{presets.ts,motionTimeline.ts,motionRegistry.ts,useNpcMotion.ts,rankAndStale.ts,dialogues.ts,imageCache.ts,promptTemplates.ts,NpcPromptGuideSection.tsx}`, `src/features/reception/NpcSpriteStage.tsx`, `src/utils/guildNpc.ts`, `src/utils/chromaKey.ts`, `src/components/NpcConfigModal.tsx`, `scripts/extract-npc-patches.py` | `decodedImagePool` & `blobUrlCache` only retain active `NpcConfig` assets + motion patches; presets live in `public/npc/` & differential patches in `public/npc/patches/` |
 | GitHub Gist cloud sync / E2EE | `src/services/sync/{types.ts,payload.ts,crypto.ts,merge.ts,gistApi.ts,engine.ts,adapter.ts}`, `src/hooks/useGistSync.ts`, `src/context/SyncContext.tsx`, `src/components/DriveSyncModal.tsx` | `useGistSync` dynamically imports `engine.ts` only when syncing/verifying |
 | Local folder sync | `src/services/localFolder.ts`, `src/hooks/useLocalSync.ts`, `src/components/LocalSyncModal.tsx` | `showDirectoryPicker` / `requestPermission` require user gesture |
 
@@ -108,6 +108,7 @@ All keys and cache/DB identifiers are centralized in `src/constants/storageKeys.
 | `localStorage` | `media_tracker_local_sync_enabled` | `useLocalSync.ts` | Local folder sync enabled flag (`'1'`) |
 | `localStorage` | `media_tracker_local_sync_last_write` | `useLocalSync.ts` | Last local folder write timestamp |
 | `localStorage` | `guild_npc_custom_config_v2` | `src/features/npc/presets.ts` | Active NPC config `NpcConfig` |
+| `localStorage` | `guild_npc_custom_slot_v1` | `src/features/npc/presets.ts` | Saved user custom NPC slot `NpcConfig` |
 | `localStorage` | `guild_npc_affection_v1` | `src/features/npc/presets.ts` | NPC affection points |
 | `localStorage` | `questkeeper_pomodoro_daily_v1` | `PomodoroContext.tsx` | Daily Pomodoro completions & focus minutes |
 | `localStorage` | `questkeeper_pomodoro_auto_pip_v1` | `PomodoroContext.tsx` | Desktop Pomodoro auto-open PiP toggle (`'0'` = off, default on) |

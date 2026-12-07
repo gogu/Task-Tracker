@@ -1,6 +1,7 @@
 import { TaskStatus } from '../../types';
 import {
   NPC_CONFIG_KEY as NPC_STORAGE_KEY,
+  NPC_CUSTOM_SLOT_KEY,
   NPC_AFFECTION_KEY as NPC_AFFECTION_STORAGE_KEY,
   NPC_IMAGE_CACHE_NAME,
 } from '../../constants/storageKeys';
@@ -14,6 +15,7 @@ export interface NpcConfig {
   displayMode: 'scene' | 'sprite';
   expressions: Record<NpcExpression, string>;
   customBgUrl?: string;
+  enableMotion?: boolean;
 }
 
 export interface NpcPreset {
@@ -25,7 +27,14 @@ export interface NpcPreset {
   config: NpcConfig;
 }
 
-export { NPC_STORAGE_KEY, NPC_AFFECTION_STORAGE_KEY, NPC_IMAGE_CACHE_NAME };
+export {
+  NPC_STORAGE_KEY,
+  NPC_CUSTOM_SLOT_KEY,
+  NPC_AFFECTION_STORAGE_KEY,
+  NPC_IMAGE_CACHE_NAME,
+};
+
+export const CUSTOM_NPC_PRESET_ID = 'custom_slot';
 
 export const EXPRESSION_META: Record<
   NpcExpression,
@@ -60,6 +69,27 @@ export const EXPRESSION_META: Record<
 
 export const NPC_PRESETS: NpcPreset[] = [
   {
+    id: 'classic_cg',
+    badge: '🖼️ 原版CG',
+    themeName: '古典全场景CG',
+    desc: '自带背景的横版视觉小说全场景插画模式',
+    greeting: '已切换至古典全场景 CG 模式！需要我为你调阅哪一份委托档案呢？',
+    config: {
+      presetId: 'classic_cg',
+      name: '艾莉丝',
+      title: '公会首席接待员',
+      displayMode: 'scene',
+      customBgUrl: '',
+      expressions: {
+        normal: './npc/guild-normal.jpg',
+        happy: './npc/guild-happy.jpg',
+        cheer: './npc/guild-cheer.jpg',
+        thinking: './npc/guild-thinking.jpg',
+        sleepy: './npc/guild-sleepy.jpg',
+      },
+    },
+  },
+  {
     id: 'starry_loft',
     badge: '🌙 星夜阁楼',
     themeName: '星夜手账阁楼',
@@ -81,65 +111,23 @@ export const NPC_PRESETS: NpcPreset[] = [
     },
   },
   {
-    id: 'cyber_tavern',
-    badge: '🌃 赛博酒馆',
-    themeName: '霓虹星际酒馆',
-    desc: '霓虹雨夜与全息街机环绕的地下酒馆，酷飒的夜城情报调酒师',
-    greeting: 'Yo，欢迎光临霓虹星际酒馆！我是调酒师琳恩·V，今晚想开哪款赛博委托还是先来打卡补给？',
+    id: 'neon_alley',
+    badge: '👾 霓虹暗巷',
+    themeName: '霓虹电玩暗巷',
+    desc: '复古街机、CRT 电视与涂鸦卷帘门环绕的霓虹暗巷，酷飒毒舌的街头情报搭档',
+    greeting: '哟，连线成功！我是凛，今天准备攻略哪份委托？把进度发我终端，我顺手帮你归档。',
     config: {
-      presetId: 'cyber_tavern',
-      name: '琳恩·V',
-      title: '夜城情报调酒师',
+      presetId: 'neon_alley',
+      name: '凛',
+      title: '霓虹暗巷搭档',
       displayMode: 'sprite',
-      customBgUrl: './npc/bg-cyber-bar.jpg',
+      customBgUrl: './npc/bg-neon-alley.jpg',
       expressions: {
-        normal: './npc/lynn-normal.png',
-        happy: './npc/lynn-happy.png',
-        cheer: './npc/lynn-happy.png',
-        thinking: './npc/lynn-thinking.png',
-        sleepy: './npc/lynn-thinking.png',
-      },
-    },
-  },
-  {
-    id: 'sakura_shrine',
-    badge: '🌸 绯樱书院',
-    themeName: '绯樱古籍茶屋',
-    desc: '落樱庭院与古籍茶香相伴的和风书院，恬静博学的司书巫女',
-    greeting: '贵安，欢迎来到绯樱古籍茶屋~ 我是司书白川朔夜，先沏一盏清茶，再慢慢梳理今天的游历吧。',
-    config: {
-      presetId: 'sakura_shrine',
-      name: '白川朔夜',
-      title: '绯樱书院司书',
-      displayMode: 'sprite',
-      customBgUrl: './npc/bg-sakura-shrine.jpg',
-      expressions: {
-        normal: './npc/sakuya-normal.png',
-        happy: './npc/sakuya-happy.png',
-        cheer: './npc/sakuya-cheer.png',
-        thinking: './npc/sakuya-thinking.png',
-        sleepy: './npc/sakuya-sleepy.png',
-      },
-    },
-  },
-  {
-    id: 'classic_cg',
-    badge: '🖼️ 原版CG',
-    themeName: '古典全场景CG',
-    desc: '自带背景的横版视觉小说全场景插画模式',
-    greeting: '已切换至古典全场景 CG 模式！需要我为你调阅哪一份委托档案呢？',
-    config: {
-      presetId: 'classic_cg',
-      name: '艾莉丝',
-      title: '公会首席接待员',
-      displayMode: 'scene',
-      customBgUrl: '',
-      expressions: {
-        normal: './npc/guild-normal.jpg',
-        happy: './npc/guild-happy.jpg',
-        cheer: './npc/guild-cheer.jpg',
-        thinking: './npc/guild-thinking.jpg',
-        sleepy: './npc/guild-sleepy.jpg',
+        normal: './npc/rin-normal.png',
+        happy: './npc/rin-happy.png',
+        cheer: './npc/rin-cheer.png',
+        thinking: './npc/rin-thinking.png',
+        sleepy: './npc/rin-sleepy.png',
       },
     },
   },
@@ -153,11 +141,92 @@ export const DEFAULT_NPC_CONFIG: NpcConfig = {
   expressions: { ...CLASSIC_CG_PRESET.config.expressions },
 };
 
+export const DEFAULT_CUSTOM_SLOT_CONFIG: NpcConfig = {
+  presetId: CUSTOM_NPC_PRESET_ID,
+  name: '自定义搭档',
+  title: '专属接待员',
+  displayMode: 'sprite',
+  customBgUrl: '',
+  enableMotion: true,
+  expressions: {
+    normal: '',
+    happy: '',
+    cheer: '',
+    thinking: '',
+    sleepy: '',
+  },
+};
+
+export function hasCustomSlotArtwork(config: NpcConfig | null | undefined): boolean {
+  if (!config) return false;
+  return Object.values(config.expressions).some(
+    (url) => typeof url === 'string' && url.trim().length > 0
+  );
+}
+
+function normalizeCustomSlotConfig(parsed: Partial<NpcConfig>): NpcConfig {
+  return {
+    presetId: CUSTOM_NPC_PRESET_ID,
+    name:
+      typeof parsed.name === 'string' && parsed.name.trim()
+        ? parsed.name.trim()
+        : DEFAULT_CUSTOM_SLOT_CONFIG.name,
+    title:
+      typeof parsed.title === 'string' && parsed.title.trim()
+        ? parsed.title.trim()
+        : DEFAULT_CUSTOM_SLOT_CONFIG.title,
+    displayMode: parsed.displayMode === 'scene' ? 'scene' : 'sprite',
+    customBgUrl: typeof parsed.customBgUrl === 'string' ? parsed.customBgUrl : '',
+    enableMotion: parsed.enableMotion !== false,
+    expressions: {
+      normal: typeof parsed.expressions?.normal === 'string' ? parsed.expressions.normal : '',
+      happy: typeof parsed.expressions?.happy === 'string' ? parsed.expressions.happy : '',
+      cheer: typeof parsed.expressions?.cheer === 'string' ? parsed.expressions.cheer : '',
+      thinking: typeof parsed.expressions?.thinking === 'string' ? parsed.expressions.thinking : '',
+      sleepy: typeof parsed.expressions?.sleepy === 'string' ? parsed.expressions.sleepy : '',
+    },
+  };
+}
+
+export function loadCustomNpcSlot(): NpcConfig | null {
+  try {
+    const raw = localStorage.getItem(NPC_CUSTOM_SLOT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<NpcConfig>;
+    if (!parsed || typeof parsed !== 'object') return null;
+    return normalizeCustomSlotConfig(parsed);
+  } catch {
+    return null;
+  }
+}
+
+export function saveCustomNpcSlot(config: NpcConfig): void {
+  try {
+    const normalized = normalizeCustomSlotConfig(config);
+    localStorage.setItem(NPC_CUSTOM_SLOT_KEY, JSON.stringify(normalized));
+  } catch (e) {
+    console.warn('Failed to save custom NPC slot:', e);
+  }
+}
+
+export function clearCustomNpcSlot(): void {
+  try {
+    localStorage.removeItem(NPC_CUSTOM_SLOT_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 export function loadNpcConfig(): NpcConfig {
   try {
     const raw = localStorage.getItem(NPC_STORAGE_KEY);
     if (!raw) return { ...DEFAULT_NPC_CONFIG, expressions: { ...DEFAULT_NPC_CONFIG.expressions } };
     const parsed = JSON.parse(raw) as Partial<NpcConfig>;
+
+    const starryLoftPreset =
+      NPC_PRESETS.find((preset) => preset.id === 'starry_loft')?.config ?? DEFAULT_NPC_CONFIG;
+    const neonAlleyPreset =
+      NPC_PRESETS.find((preset) => preset.id === 'neon_alley')?.config ?? starryLoftPreset;
 
     // Migrate retired fantasy_guild / alice sprite preset seamlessly to starry_loft
     const usesRetiredFantasyGuild =
@@ -168,23 +237,83 @@ export function loadNpcConfig(): NpcConfig {
       );
 
     if (usesRetiredFantasyGuild) {
-      const replacement = NPC_PRESETS[0].config;
       const migrated: NpcConfig = {
-        ...replacement,
+        ...starryLoftPreset,
         name:
           typeof parsed.name === 'string' && parsed.name.trim() && parsed.name.trim() !== '艾莉丝'
             ? parsed.name.trim()
-            : replacement.name,
+            : starryLoftPreset.name,
         title:
           typeof parsed.title === 'string' &&
           parsed.title.trim() &&
           parsed.title.trim() !== '公会首席接待员'
             ? parsed.title.trim()
-            : replacement.title,
-        expressions: { ...replacement.expressions },
+            : starryLoftPreset.title,
+        enableMotion: parsed.enableMotion !== false,
+        expressions: { ...starryLoftPreset.expressions },
       };
       saveNpcConfig(migrated);
       return migrated;
+    }
+
+    // Migrate retired cyber_tavern / lynn preset seamlessly to neon_alley (rin)
+    const usesRetiredCyberTavern =
+      parsed.presetId === 'cyber_tavern' ||
+      parsed.customBgUrl === './npc/bg-cyber-bar.jpg' ||
+      Object.values(parsed.expressions ?? {}).some(
+        (url) => typeof url === 'string' && url.includes('./npc/lynn-')
+      );
+
+    if (usesRetiredCyberTavern) {
+      const migrated: NpcConfig = {
+        ...neonAlleyPreset,
+        name:
+          typeof parsed.name === 'string' && parsed.name.trim() && parsed.name.trim() !== '琳恩·V'
+            ? parsed.name.trim()
+            : neonAlleyPreset.name,
+        title:
+          typeof parsed.title === 'string' &&
+          parsed.title.trim() &&
+          parsed.title.trim() !== '夜城情报调酒师'
+            ? parsed.title.trim()
+            : neonAlleyPreset.title,
+        enableMotion: parsed.enableMotion !== false,
+        expressions: { ...neonAlleyPreset.expressions },
+      };
+      saveNpcConfig(migrated);
+      return migrated;
+    }
+
+    // Migrate retired sakura_shrine / sakuya preset seamlessly to starry_loft
+    const usesRetiredSakuraShrine =
+      parsed.presetId === 'sakura_shrine' ||
+      parsed.customBgUrl === './npc/bg-sakura-shrine.jpg' ||
+      Object.values(parsed.expressions ?? {}).some(
+        (url) => typeof url === 'string' && url.includes('./npc/sakuya-')
+      );
+
+    if (usesRetiredSakuraShrine) {
+      const migrated: NpcConfig = {
+        ...starryLoftPreset,
+        name:
+          typeof parsed.name === 'string' && parsed.name.trim() && parsed.name.trim() !== '白川朔夜'
+            ? parsed.name.trim()
+            : starryLoftPreset.name,
+        title:
+          typeof parsed.title === 'string' &&
+          parsed.title.trim() &&
+          parsed.title.trim() !== '绯樱书院司书'
+            ? parsed.title.trim()
+            : starryLoftPreset.title,
+        enableMotion: parsed.enableMotion !== false,
+        expressions: { ...starryLoftPreset.expressions },
+      };
+      saveNpcConfig(migrated);
+      return migrated;
+    }
+
+    if (parsed.presetId === CUSTOM_NPC_PRESET_ID) {
+      return normalizeCustomSlotConfig(parsed);
     }
 
     return {
@@ -200,6 +329,7 @@ export function loadNpcConfig(): NpcConfig {
       displayMode: parsed.displayMode === 'scene' ? 'scene' : 'sprite',
       customBgUrl:
         typeof parsed.customBgUrl === 'string' ? parsed.customBgUrl : DEFAULT_NPC_CONFIG.customBgUrl,
+      enableMotion: parsed.enableMotion !== false,
       expressions: {
         normal: parsed.expressions?.normal || DEFAULT_NPC_CONFIG.expressions.normal,
         happy: parsed.expressions?.happy || DEFAULT_NPC_CONFIG.expressions.happy,
@@ -216,6 +346,9 @@ export function loadNpcConfig(): NpcConfig {
 export function saveNpcConfig(config: NpcConfig): void {
   try {
     localStorage.setItem(NPC_STORAGE_KEY, JSON.stringify(config));
+    if (config.presetId === CUSTOM_NPC_PRESET_ID) {
+      saveCustomNpcSlot(config);
+    }
   } catch (e) {
     console.warn('Failed to save NPC config:', e);
   }

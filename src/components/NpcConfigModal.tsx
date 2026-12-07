@@ -8,6 +8,7 @@ import {
   Check,
   Copy,
   Wand2,
+  Trash2,
 } from 'lucide-react';
 import {
   NpcConfig,
@@ -15,7 +16,14 @@ import {
   NpcPreset,
   EXPRESSION_META,
   DEFAULT_NPC_CONFIG,
+  DEFAULT_CUSTOM_SLOT_CONFIG,
+  CUSTOM_NPC_PRESET_ID,
   NPC_PRESETS,
+  hasCustomSlotArtwork,
+  loadCustomNpcSlot,
+  saveCustomNpcSlot,
+  clearCustomNpcSlot,
+  presetHasMotionPatches,
   refreshNpcConfigImageCache,
   resolveCachedNpcImageUrl,
 } from '../utils/guildNpc';
@@ -44,9 +52,13 @@ export const NpcConfigModal: React.FC<NpcConfigModalProps> = ({
   const [bgProcessNotice, setBgProcessNotice] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [modalCacheVersion, setModalCacheVersion] = useState(0);
+  const [savedCustomSlot, setSavedCustomSlot] = useState<NpcConfig | null>(() =>
+    loadCustomNpcSlot()
+  );
   const copyTimerRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const activeTargetRef = useRef<NpcExpression | 'bg' | null>(null);
+  const editorSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     return () => {
@@ -71,6 +83,7 @@ export const NpcConfigModal: React.FC<NpcConfigModalProps> = ({
         ...config,
         expressions: { ...config.expressions },
       });
+      setSavedCustomSlot(loadCustomNpcSlot());
       setBgProcessNotice(null);
     }
   }, [isOpen, config]);
@@ -102,15 +115,20 @@ export const NpcConfigModal: React.FC<NpcConfigModalProps> = ({
         removeGreenBg: shouldRemoveGreenBg,
       });
       if (target === 'bg') {
-        setDraft((prev) => ({ ...prev, customBgUrl: dataUrl }));
+        setDraft((prev) => ({
+          ...prev,
+          presetId: CUSTOM_NPC_PRESET_ID,
+          customBgUrl: dataUrl,
+        }));
       } else {
         setDraft((prev) => ({
           ...prev,
+          presetId: CUSTOM_NPC_PRESET_ID,
           expressions: { ...prev.expressions, [target]: dataUrl },
         }));
         if (shouldRemoveGreenBg) {
           setBgProcessNotice(
-            `已为「${EXPRESSION_META[target].label}」自动执行绿幕泛洪抠图与边缘溢色消除。`
+            `已为「${EXPRESSION_META[target].label}」自动执行绿幕泛洪抠图与边缘溢色消除，并切换至「自定义」槽位。`
           );
         }
       }
@@ -129,9 +147,12 @@ export const NpcConfigModal: React.FC<NpcConfigModalProps> = ({
       const processed = await removeGreenScreenFromUrl(src, 860);
       setDraft((prev) => ({
         ...prev,
+        presetId: CUSTOM_NPC_PRESET_ID,
         expressions: { ...prev.expressions, [expr]: processed },
       }));
-      setBgProcessNotice(`已完成「${EXPRESSION_META[expr].label}」绿幕抠图，已转换为透明 PNG。`);
+      setBgProcessNotice(
+        `已完成「${EXPRESSION_META[expr].label}」绿幕抠图，已转换为透明 PNG 并归入「自定义」槽位。`
+      );
     } catch (err) {
       setBgProcessNotice(err instanceof Error ? err.message : '去绿幕处理失败');
     } finally {
@@ -155,13 +176,81 @@ export const NpcConfigModal: React.FC<NpcConfigModalProps> = ({
     );
   };
 
+  const handleSelectCustomSlot = (scrollToEditor = false) => {
+    const isAlreadyCustom = draft.presetId === CUSTOM_NPC_PRESET_ID;
+    const base = isAlreadyCustom
+      ? draft
+      : savedCustomSlot ?? {
+          ...DEFAULT_CUSTOM_SLOT_CONFIG,
+          expressions: { ...DEFAULT_CUSTOM_SLOT_CONFIG.expressions },
+        };
+    const nextConfig: NpcConfig = {
+      ...base,
+      presetId: CUSTOM_NPC_PRESET_ID,
+      expressions: { ...base.expressions },
+    };
+    setDraft(nextConfig);
+    if (hasCustomSlotArtwork(nextConfig)) {
+      refreshNpcConfigImageCache(nextConfig, 'normal', () =>
+        setModalCacheVersion((v) => v + 1)
+      );
+    }
+    if (scrollToEditor) {
+      window.setTimeout(() => {
+        editorSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 40);
+    }
+  };
+
+  const handleEnableCustomSlot = () => {
+    const targetConfig =
+      draft.presetId === CUSTOM_NPC_PRESET_ID && hasCustomSlotArtwork(draft)
+        ? draft
+        : savedCustomSlot;
+    if (!targetConfig || !hasCustomSlotArtwork(targetConfig)) {
+      handleSelectCustomSlot(true);
+      return;
+    }
+    const finalConfig: NpcConfig = {
+      ...targetConfig,
+      presetId: CUSTOM_NPC_PRESET_ID,
+      name: targetConfig.name.trim() || DEFAULT_CUSTOM_SLOT_CONFIG.name,
+      title: targetConfig.title.trim() || DEFAULT_CUSTOM_SLOT_CONFIG.title,
+      expressions: { ...targetConfig.expressions },
+    };
+    saveCustomNpcSlot(finalConfig);
+    setSavedCustomSlot(finalConfig);
+    onSave(finalConfig);
+    onClose();
+  };
+
+  const handleClearCustomSlot = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    clearCustomNpcSlot();
+    setSavedCustomSlot(null);
+    if (draft.presetId === CUSTOM_NPC_PRESET_ID) {
+      setDraft({
+        ...DEFAULT_CUSTOM_SLOT_CONFIG,
+        expressions: { ...DEFAULT_CUSTOM_SLOT_CONFIG.expressions },
+      });
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave({
+    const isCustom = draft.presetId === CUSTOM_NPC_PRESET_ID;
+    const fallbackMeta = isCustom ? DEFAULT_CUSTOM_SLOT_CONFIG : DEFAULT_NPC_CONFIG;
+    const finalConfig: NpcConfig = {
       ...draft,
-      name: draft.name.trim() || DEFAULT_NPC_CONFIG.name,
-      title: draft.title.trim() || DEFAULT_NPC_CONFIG.title,
-    });
+      name: draft.name.trim() || fallbackMeta.name,
+      title: draft.title.trim() || fallbackMeta.title,
+      expressions: { ...draft.expressions },
+    };
+    if (isCustom) {
+      saveCustomNpcSlot(finalConfig);
+      setSavedCustomSlot(finalConfig);
+    }
+    onSave(finalConfig);
     onClose();
   };
 
@@ -256,10 +345,15 @@ export const NpcConfigModal: React.FC<NpcConfigModalProps> = ({
                           </>
                         )}
 
-                        <div className="absolute top-2 left-2 flex items-center gap-1.5">
+                        <div className="absolute top-2 left-2 flex items-center gap-1.5 flex-wrap">
                           <span className="px-2 py-0.5 rounded-md bg-black/75 border border-amber-400/50 text-[10px] font-bold text-amber-100 backdrop-blur-xs">
                             {preset.badge}
                           </span>
+                          {presetHasMotionPatches(preset.config) && (
+                            <span className="px-1.5 py-0.5 rounded-md bg-emerald-600/85 border border-emerald-300/60 text-white text-[10px] font-bold backdrop-blur-xs">
+                              ✨ 眨眼微表情
+                            </span>
+                          )}
                           {isSelected && (
                             <span className="px-1.5 py-0.5 rounded-md bg-amber-500 text-amber-950 text-[10px] font-extrabold flex items-center gap-0.5">
                               <Check className="w-3 h-3" />
@@ -294,11 +388,142 @@ export const NpcConfigModal: React.FC<NpcConfigModalProps> = ({
                     </div>
                   );
                 })}
+
+                {/* 4th Card: Persistent User Custom Slot */}
+                {(() => {
+                  const isCustomSelected = draft.presetId === CUSTOM_NPC_PRESET_ID;
+                  const previewConfig = isCustomSelected ? draft : savedCustomSlot;
+                  const hasArt = hasCustomSlotArtwork(previewConfig);
+                  const previewExprUrl = previewConfig
+                    ? previewConfig.expressions.normal.trim() ||
+                      Object.values(previewConfig.expressions).find((u) => u.trim().length > 0) ||
+                      ''
+                    : '';
+                  const previewBgUrl =
+                    previewConfig?.displayMode === 'sprite'
+                      ? previewConfig.customBgUrl?.trim() || './npc/bg-starry-loft.jpg'
+                      : '';
+                  const canEnableImmediately =
+                    hasCustomSlotArtwork(savedCustomSlot) || (isCustomSelected && hasArt);
+
+                  return (
+                    <div
+                      key={CUSTOM_NPC_PRESET_ID}
+                      onClick={() => handleSelectCustomSlot(false)}
+                      className={`group rounded-xl border-2 overflow-hidden cursor-pointer transition-all flex flex-col ${
+                        isCustomSelected
+                          ? 'border-amber-500 bg-amber-500/10 shadow-md'
+                          : 'border-dashed border-amber-700/40 dark:border-amber-600/45 bg-white/75 dark:bg-stone-900/60 hover:border-amber-500/80'
+                      }`}
+                    >
+                      <div className="relative h-28 w-full overflow-hidden bg-gradient-to-br from-[#2a1f18] via-[#211812] to-[#16100c]">
+                        {hasArt && previewConfig ? (
+                          previewConfig.displayMode === 'sprite' ? (
+                            <>
+                              <img
+                                src={resolveCachedNpcImageUrl(previewBgUrl)}
+                                alt="自定义背景"
+                                className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                              <img
+                                src={resolveCachedNpcImageUrl(previewExprUrl)}
+                                alt={previewConfig.name}
+                                className="absolute bottom-0 right-2 h-[96%] w-auto object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]"
+                              />
+                            </>
+                          ) : (
+                            <>
+                              <img
+                                src={resolveCachedNpcImageUrl(previewExprUrl)}
+                                alt={previewConfig.name}
+                                className="absolute inset-0 w-full h-full object-cover object-top"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                            </>
+                          )
+                        ) : (
+                          <div className="absolute inset-0 flex flex-col items-center justify-center text-amber-200/70 gap-1 pb-3">
+                            <div className="w-8 h-8 rounded-full bg-amber-500/15 border border-amber-400/35 flex items-center justify-center">
+                              <Upload className="w-4 h-4 text-amber-300" />
+                            </div>
+                            <span className="text-[11px] font-semibold text-amber-100/80">
+                              尚未配置自定义立绘
+                            </span>
+                          </div>
+                        )}
+
+                        <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="px-2 py-0.5 rounded-md bg-black/75 border border-amber-400/50 text-[10px] font-bold text-amber-100 backdrop-blur-xs">
+                              🛠️ 自定义
+                            </span>
+                            {isCustomSelected && (
+                              <span className="px-1.5 py-0.5 rounded-md bg-amber-500 text-amber-950 text-[10px] font-extrabold flex items-center gap-0.5">
+                                <Check className="w-3 h-3" />
+                                当前选中
+                              </span>
+                            )}
+                          </div>
+                          {savedCustomSlot && (
+                            <button
+                              type="button"
+                              onClick={handleClearCustomSlot}
+                              title="清空已保存的自定义槽位"
+                              className="p-1 rounded-md bg-black/65 hover:bg-rose-600/85 text-amber-100/80 hover:text-white border border-white/15 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="absolute bottom-2 left-2.5 right-24 text-white">
+                          <div className="text-xs font-extrabold truncate drop-shadow">
+                            {previewConfig?.name || DEFAULT_CUSTOM_SLOT_CONFIG.name} ·{' '}
+                            {previewConfig?.title || DEFAULT_CUSTOM_SLOT_CONFIG.title}
+                          </div>
+                          <div className="text-[10px] text-amber-200/90 truncate">
+                            {hasArt ? '专属定制槽位（独立保存）' : '上传本地立绘或填入 URL'}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="p-2.5 flex items-center justify-between gap-2 text-[11px]">
+                        <span className="text-stone-600 dark:text-stone-300 line-clamp-2 leading-snug">
+                          独立保存你的专属立绘与背景，切换内置预设也不会丢失
+                        </span>
+                        {canEnableImmediately ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleEnableCustomSlot();
+                            }}
+                            className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shadow-2xs transition-colors cursor-pointer"
+                          >
+                            立即启用
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSelectCustomSlot(true);
+                            }}
+                            className="shrink-0 px-2.5 py-1 rounded-lg bg-stone-700 hover:bg-stone-800 dark:bg-amber-700/80 dark:hover:bg-amber-600 text-white text-[11px] font-bold shadow-2xs transition-colors cursor-pointer"
+                          >
+                            开始定制
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
 
             {/* Name, Title & Display Mode */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div ref={editorSectionRef} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                   看板娘名字
@@ -364,22 +589,59 @@ export const NpcConfigModal: React.FC<NpcConfigModalProps> = ({
               </p>
 
               {draft.displayMode === 'sprite' && (
-                <div className="pt-1 flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={draft.customBgUrl || ''}
-                    onChange={(e) => setDraft((prev) => ({ ...prev, customBgUrl: e.target.value }))}
-                    placeholder="可选：自定义背景图 URL（留空则使用默认公会暖光背景）"
-                    className="flex-1 px-3 py-1.5 text-xs rounded-lg bg-white/80 dark:bg-stone-900/80 border border-amber-800/20 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => triggerFilePicker('bg')}
-                    className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200 border border-amber-700/30 hover:bg-amber-200/70 transition-colors cursor-pointer shrink-0 flex items-center gap-1"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>传背景</span>
-                  </button>
+                <div className="pt-1 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={draft.customBgUrl || ''}
+                      onChange={(e) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          presetId: CUSTOM_NPC_PRESET_ID,
+                          customBgUrl: e.target.value,
+                        }))
+                      }
+                      placeholder="可选：自定义背景图 URL（留空则使用默认公会暖光背景）"
+                      className="flex-1 px-3 py-1.5 text-xs rounded-lg bg-white/80 dark:bg-stone-900/80 border border-amber-800/20 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => triggerFilePicker('bg')}
+                      className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200 border border-amber-700/30 hover:bg-amber-200/70 transition-colors cursor-pointer shrink-0 flex items-center gap-1"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>传背景</span>
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-amber-800/10 dark:border-amber-700/20">
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+                        眨眼与微表情动画
+                      </span>
+                      <p className="text-[10.5px] text-stone-500 dark:text-stone-400">
+                        {presetHasMotionPatches(draft)
+                          ? '当前角色已配备局部眼部/面部差分，支持自然眨眼与微表情变化。'
+                          : '当前立绘暂未配备局部差分贴片；切换至支持眨眼微表情的预设后将自动生效。'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          enableMotion: prev.enableMotion === false ? true : false,
+                        }))
+                      }
+                      className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                        draft.enableMotion !== false
+                          ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/45'
+                          : 'bg-stone-200/70 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border-stone-400/35'
+                      }`}
+                    >
+                      {draft.enableMotion !== false ? '已开启' : '已关闭'}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -489,10 +751,17 @@ export const NpcConfigModal: React.FC<NpcConfigModalProps> = ({
                               if (nextVal === '[已上传本地图片]') return;
                               setDraft((prev) => ({
                                 ...prev,
+                                presetId: CUSTOM_NPC_PRESET_ID,
                                 expressions: { ...prev.expressions, [expr]: nextVal },
                               }));
                             }}
-                            placeholder={DEFAULT_NPC_CONFIG.expressions[expr]}
+                            placeholder={
+                              draft.presetId === CUSTOM_NPC_PRESET_ID
+                                ? expr === 'normal'
+                                  ? '请上传本地立绘或填入图片 URL'
+                                  : '留空则回退至「日常微笑」立绘'
+                                : DEFAULT_NPC_CONFIG.expressions[expr]
+                            }
                             className="flex-1 min-w-0 px-2.5 py-1 text-[11px] font-mono rounded-lg bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-1 focus:ring-amber-500"
                           />
                           {draft.displayMode === 'sprite' && Boolean(val.trim()) && (

@@ -27,6 +27,7 @@ import { useTaskUi } from '../../context/TaskUiContext';
 import { useSync } from '../../context/SyncContext';
 import { useViewport } from '../../context/ViewportContext';
 import { TypewriterText } from './TypewriterText';
+import { NpcSpriteStage } from './NpcSpriteStage';
 import { DialogueMode, OverlayMode } from './types';
 
 interface FloatingHeart {
@@ -113,6 +114,7 @@ export const NpcStageBackdrop: React.FC<NpcStageBackdropProps> = ({
 
   const [floatingHearts, setFloatingHearts] = useState<FloatingHeart[]>([]);
   const [dismissedPwaRestoreHint, setDismissedPwaRestoreHint] = useState(false);
+  const [interactionTick, setInteractionTick] = useState(0);
 
   const handleStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (activeOverlay !== 'none') return;
@@ -126,6 +128,7 @@ export const NpcStageBackdrop: React.FC<NpcStageBackdropProps> = ({
       setFloatingHearts((prev) => prev.filter((h) => h.id !== heartId));
     }, 1300);
 
+    setInteractionTick((tick) => tick + 1);
     onChatterClick();
   };
 
@@ -372,41 +375,19 @@ export const NpcStageBackdrop: React.FC<NpcStageBackdropProps> = ({
           </div>
         ) : (
           npcConfig.displayMode === 'sprite' && (
-            <div
-              className={`w-full h-full ${
-                isSplitStage && isPortraitOrCompact
-                  ? 'pt-3 sm:pt-3'
-                  : isShortLandscape
-                    ? 'pt-2'
-                    : 'pt-6 sm:pt-4'
-              }`}
-            >
-              <div className="relative w-full h-full">
-                {uniqueExpressionRawUrls.map((rawSrc) => {
-                  const resolvedSrc = resolvedExpressionSrcMap.get(rawSrc) || rawSrc;
-                  const isActive = rawSrc === displayRawSrc;
-                  return (
-                    <div
-                      key={`sprite-${rawSrc}`}
-                      className={`absolute inset-0 flex items-end justify-center pointer-events-none transition-opacity duration-150 ${
-                        isActive ? 'opacity-100 z-[2]' : 'opacity-0 z-[1]'
-                      }`}
-                    >
-                      <img
-                        src={resolvedSrc}
-                        alt={`${npcConfig.name} - ${EXPRESSION_META[expression].label}`}
-                        decoding="sync"
-                        loading="eager"
-                        onLoad={() => onImgLoad(rawSrc)}
-                        onError={() => onImgError(rawSrc)}
-                        className="h-full w-auto max-w-none shrink-0 object-contain object-bottom drop-shadow-[0_12px_28px_rgba(0,0,0,0.65)] guild-float-slow"
-                        draggable={false}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <NpcSpriteStage
+              npcConfig={npcConfig}
+              expression={expression}
+              uniqueExpressionRawUrls={uniqueExpressionRawUrls}
+              resolvedExpressionSrcMap={resolvedExpressionSrcMap}
+              displayRawSrc={displayRawSrc}
+              interactionTick={interactionTick}
+              isSplitStage={isSplitStage}
+              isPortraitOrCompact={isPortraitOrCompact}
+              isShortLandscape={isShortLandscape}
+              onImgLoad={onImgLoad}
+              onImgError={onImgError}
+            />
           )
         )}
       </div>

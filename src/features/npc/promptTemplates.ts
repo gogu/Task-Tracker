@@ -56,19 +56,11 @@ export const PRESET_PROMPTS = [
       '16:9 widescreen hand-drawn storybook anime background art, cozy wooden attic study with open balcony overlooking a starry night sky and lush trees, glowing warm hanging lanterns, wooden corkboard with pinned quest sketches and sticky notes, study desk with open journal and feather quill, tall bookshelf, comfy orange sofa and travel backpack, open central composition for character sprite overlay, warm candlelight atmosphere, no people, no characters, no text, no watermark',
   },
   {
-    id: 'cyber_tavern',
-    title: '🍸 赛博霓虹酒馆 · 琳恩·V（Lynn V）',
+    id: 'neon_alley',
+    title: '👾 霓虹电玩暗巷 · 凛（Rin）',
     spritePrompt:
-      "Anime visual novel character sprite, waist-up portrait of a stylish cyberpunk anime girl bartender with short silver-white bob hair and hot-pink inner highlights, glowing violet eyes, wearing sleek neon cat-ear headphones and a cropped futuristic black leather tech-jacket with magenta LED trim, character's waist and lower torso flush with the very bottom edge of the canvas, generous headroom above cat ears, crisp clean dark outlines, vibrant anime cel-shaded style, isolated on a pure flat solid chroma key green screen background (#00FF00), no green lighting spill on character, no background scenery, no text, no watermark",
+      "Stylized bold-line anime visual novel character sprite, waist-up portrait of a cool deadpan streetwear girl with ice-blue high ponytail and blunt bangs, pale ice-blue eyes, black stud earring, wearing an oversized charcoal zip-up hoodie over a grey plaid skirt, dark tie and tactical black backpack, holding a smartphone, character's lower edge flush with the bottom edge of the canvas, generous headroom above ponytail, crisp bold dark ink outlines, vibrant comic cel-shading, isolated on a pure flat solid chroma key green screen background (#00FF00), no green lighting spill on character, no background scenery, no text, no watermark",
     bgPrompt:
-      '16:9 widescreen anime visual novel background art, atmospheric cyberpunk neon cyber-cafe and night bar interior, retro arcade cabinets on left, rain-streaked glass windows overlooking glowing futuristic skyline, cyan and magenta neon signs, open central space for character sprite overlay, masterpiece anime background illustration, no people, no characters, no text, no watermark',
-  },
-  {
-    id: 'sakura_shrine',
-    title: '🌸 樱花神社茶屋 · 白川朔夜（Sakuya）',
-    spritePrompt:
-      "Anime visual novel character sprite, waist-up portrait of an elegant Japanese shrine maiden receptionist with long silky raven-black hair in a high ponytail tied with a scarlet silk ribbon, gentle golden-amber eyes, wearing traditional white kosode top and vermilion hakama over shoulder with subtle gold floral embroidery, character's waist and lower torso flush with the very bottom edge of the canvas, generous headroom above head, crisp clean dark outlines, vibrant anime cel-shaded style, isolated on a pure flat solid chroma key green screen background (#00FF00), no green lighting spill on character, no background scenery, no text, no watermark",
-    bgPrompt:
-      '16:9 widescreen anime visual novel background art, serene Japanese sakura shrine tea pavilion interior bathed in golden afternoon sunlight, open shoji wooden veranda framing blooming pink cherry blossom trees outside, warm wooden pillars and paper lanterns, tranquil drifting sakura petals, open central composition for character sprite overlay, masterpiece anime background illustration, no people, no characters, no text, no watermark',
+      '16:9 widescreen stylized bold-line cartoon cyberpunk alley background art, starry violet night sky, glowing cyan and magenta neon signs, stacked retro CRT monitors and arcade terminals, graffiti-painted shutter door with skateboard and purple backpack, glowing puddles on alley floor, open central space for character sprite overlay, bold ink outlines, vibrant pastel neon palette, no people, no characters, no text, no watermark',
   },
 ] as const;
